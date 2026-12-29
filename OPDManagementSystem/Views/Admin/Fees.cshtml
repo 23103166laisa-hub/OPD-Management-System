@@ -1,0 +1,51 @@
+@model OPDManagementSystem.Models.ViewModels.AdminDailyLimitsViewModel
+@* FEATURE 29: Consultation fee for each doctor. The patient pays 20% of it when booking online. *@
+@using OPDManagementSystem.Data
+@{
+    ViewData["Title"] = "Doctor fees";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">CONSULTATION FEE</span>
+            <h2>Fee of each doctor</h2>
+            <p class="text-muted mb-0">A patient booking online pays @AdvancePolicy.Percent% of this fee as an advance by bKash or Nagad. If the patient does not come, the doctor keeps the advance. Billing staff collect the rest after the visit. Allowed: 100 to 100,000 Tk.</p>
+        </div>
+        <form asp-action="Fees" method="get" class="reception-search admin-filter">
+            <select name="departmentId" class="form-select portal-input" aria-label="Department">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(d.DepartmentId == Model.DepartmentId)">@d.Name</option>
+                }
+            </select>
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table align-middle reception-table">
+            <thead><tr><th>Doctor</th><th>Department</th><th>Advance (@AdvancePolicy.Percent%)</th><th>Consultation fee (Tk)</th></tr></thead>
+            <tbody>
+            @foreach (var doctor in Model.Doctors)
+            {
+                <tr>
+                    <td><strong>@doctor.Name</strong><small class="d-block text-muted">@doctor.Specialty@(doctor.IsActive ? "" : " · inactive")</small></td>
+                    <td>@doctor.Department?.Name</td>
+                    <td><strong>@AdvancePolicy.AmountFor(doctor.ConsultationFee).ToString("N0") Tk</strong></td>
+                    <td>
+                        <form asp-action="SetFee" asp-route-id="@doctor.DoctorId" method="post" class="admin-inline-form">
+                            <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
+                            <input type="number" name="fee" min="100" max="100000" step="1" value="@doctor.ConsultationFee.ToString("0")" class="form-control portal-input admin-number" aria-label="Consultation fee for @doctor.Name" required />
+                            <button class="btn btn-sm portal-primary" type="submit">Save</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

@@ -1,0 +1,62 @@
+@model OPDManagementSystem.Models.ViewModels.DoctorHistoryViewModel
+@{
+    ViewData["Title"] = "Consultation history";
+}
+
+<div class="portal-page-heading portal-heading-row">
+    <div>
+        <span class="portal-eyebrow">DOCTOR PORTAL</span>
+        <h1>Consultation history</h1>
+        <p>Saved consultations and prescriptions recorded by @Model.Doctor.Name.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to Doctor desk</a>
+</div>
+
+<section class="portal-form-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h4 mb-0">Patient history</h2>
+        <span class="status-pill status-booked">@Model.Consultations.Count record(s)</span>
+    </div>
+
+    @if (Model.Consultations.Count == 0)
+    {
+        <div class="portal-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>No consultation history yet</h3>
+            <p>When you save a consultation, it will appear here and in the patient's medical records.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Date</th><th>Patient</th><th>Phone</th><th>Department</th><th>Diagnosis</th><th>Prescription</th><th>Actions</th></tr>
+                </thead>
+                <tbody>
+                @foreach (var consultation in Model.Consultations)
+                {
+                    var appointment = consultation.Appointment;
+                    <tr>
+                        <td>@appointment?.Slot?.StartsAt.ToString("dd MMM yyyy, hh:mm tt")</td>
+                        <td><strong>@appointment?.Patient?.Name</strong></td>
+                        <td>@appointment?.Patient?.Phone</td>
+                        <td>@appointment?.Slot?.Doctor?.Department?.Name</td>
+                        <td>@consultation.Diagnosis</td>
+                        <td>@(string.IsNullOrWhiteSpace(consultation.Prescription) ? "—" : "Saved")</td>
+                        <td>
+                            <div class="d-flex gap-2">
+                                <a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@consultation.AppointmentId">Open record</a>
+                                @if (!string.IsNullOrWhiteSpace(consultation.Prescription))
+                                {
+                                    <a class="btn btn-sm btn-outline-secondary" asp-action="PrintPrescription" asp-route-id="@consultation.AppointmentId">Print</a>
+                                }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

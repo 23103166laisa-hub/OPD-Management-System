@@ -1,0 +1,84 @@
+@model OPDManagementSystem.Models.ViewModels.MedicalRecordsPanelViewModel
+@using OPDManagementSystem.Models
+@using OPDManagementSystem.Models.ViewModels
+@*
+    Shared panel: lists a patient's medical records.
+    Receptionist page: also shows a form to upload lab report PDFs, and the collection button (FEATURE 38).
+    Doctor page: read-only list (no FormAction), so the doctor can see earlier records and reports.
+*@
+<section class="reception-panel mt-4" id="records">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">MEDICAL RECORDS</span><h2>@(Model.CanAdd ? "Upload lab report" : "Patient's medical records")</h2></div>
+    </div>
+
+    @if (Model.CanAdd)
+    {
+        @* multipart/form-data is needed so the browser sends the PDF file with the form. *@
+        <form asp-controller="@Model.FormController" asp-action="@Model.FormAction" asp-route-id="@Model.RouteId" method="post"
+              enctype="multipart/form-data" class="medical-record-form mb-4 px-3 pt-3">
+            <div class="row g-3">
+                <div class="col-12">
+                    <label class="form-label" for="NewRecord_Title">Test name</label>
+                    <input class="form-control portal-input" id="NewRecord_Title" name="Title" maxlength="150" required
+                           placeholder="Test name, such as CBC or blood sugar" />
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="NewRecord_ReportFile">Printed report (PDF)</label>
+                    <input class="form-control portal-input" type="file" id="NewRecord_ReportFile" name="ReportFile" accept="application/pdf,.pdf" required />
+                    <div class="form-text">Scan or save the printed report as a PDF, up to 10 MB.</div>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="NewRecord_Summary">Note</label>
+                    <textarea class="form-control portal-input" id="NewRecord_Summary" name="Summary" rows="3" maxlength="1000"
+                              placeholder="Optional short note about the report."></textarea>
+                </div>
+            </div>
+            <button type="submit" class="btn portal-primary mt-3">Upload report</button>
+        </form>
+    }
+
+    @if (Model.Records.Count == 0)
+    {
+        <div class="portal-empty"><h3>No medical records yet</h3><p>Prescriptions, advised tests, and reports for this patient appear here.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle reception-table">
+            <thead><tr><th>Date</th><th>Type</th><th>Title</th><th>Details</th>@if (Model.AllowDelete) { <th></th> }</tr></thead>
+            <tbody>
+            @foreach (var record in Model.Records)
+            {
+                <tr>
+                    <td>@record.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                    <td>@record.RecordType</td>
+                    <td>@record.Title</td>
+                    <td>
+                        @if (record.ReportFileName is not null)
+                        {
+                            <a class="btn btn-sm btn-outline-primary mb-1" asp-controller="MedicalRecordFiles" asp-action="Report"
+                               asp-route-id="@record.PatientMedicalRecordId" target="_blank" rel="noopener">View / print PDF</a>
+                        }
+                        <div style="white-space: pre-line">@record.Summary</div>
+                    </td>
+                    @if (Model.AllowDelete)
+                    {
+                        <td>
+                            @if (record.RecordType == PatientRecordTypes.LabReport)
+                            {
+                                <partial name="~/Views/Receptionist/_ReportCollection.cshtml" model="record" />
+                            }
+                            @if (MedicalReportPdf.IsReport(record.RecordType))
+                            {
+                                <form class="mt-1"asp-controller="@Model.FormController" asp-action="DeleteRecord" asp-route-id="@record.PatientMedicalRecordId" method="post"
+                                      onsubmit="return confirm('Delete this record? This cannot be undone.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            }
+                        </td>
+                    }
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>

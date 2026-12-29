@@ -1,0 +1,54 @@
+@model OPDManagementSystem.Models.ViewModels.PatientFamilyViewModel
+@{
+    ViewData["Title"] = "Me & my family";
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">PATIENT PORTAL</span>
+    <h1>Me &amp; my family</h1>
+    <p>Add family members to book and see their OPD appointments from your account.</p>
+</div>
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+
+<section class="family-list-card">
+    @foreach (var member in Model.Members)
+    {
+        <div class="family-row">
+            <span class="family-avatar">♙</span>
+            <span class="family-row-name"><strong>@member.Name</strong><small>@member.Relationship</small></span>
+            <span class="family-row-phone">@member.Phone</span>
+            @if (member.Relationship == "Self") { <span class="status-pill status-booked">You</span> }
+        </div>
+    }
+</section>
+
+<section class="portal-form-card family-form-card">
+    <h2>Add a family member</h2>
+    <p class="text-muted">They will be added to this account. Add accurate details before booking for them.</p>
+    <form asp-action="AddFamilyMember" method="post">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        <div class="mb-3">
+            <label asp-for="NewMember.Name" class="form-label"></label>
+            <input asp-for="NewMember.Name" class="form-control portal-input" autocomplete="name" />
+            <span asp-validation-for="NewMember.Name" class="text-danger"></span>
+        </div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-7">
+                <label asp-for="NewMember.Phone" class="form-label"></label>
+                <input asp-for="NewMember.Phone" class="form-control portal-input" type="tel" autocomplete="tel" inputmode="numeric" pattern="01[3-9][0-9]{8}" minlength="11" maxlength="11" placeholder="01XXXXXXXXX" />
+                <span asp-validation-for="NewMember.Phone" class="text-danger"></span>
+            </div>
+            <div class="col-md-5">
+                <label asp-for="NewMember.Relationship" class="form-label"></label>
+                <select asp-for="NewMember.Relationship" class="form-select portal-input">
+                    <option>Son</option><option>Daughter</option><option>Wife</option><option>Husband</option><option>Father</option><option>Mother</option><option>Other</option>
+                </select>
+                <span asp-validation-for="NewMember.Relationship" class="text-danger"></span>
+            </div>
+        </div>
+        <button type="submit" class="btn portal-primary">Add family member</button>
+        <a asp-action="Index" class="btn btn-link">Back to home</a>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

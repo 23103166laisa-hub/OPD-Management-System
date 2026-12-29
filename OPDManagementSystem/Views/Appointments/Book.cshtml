@@ -1,0 +1,264 @@
+@model OPDManagementSystem.Models.ViewModels.AppointmentFormViewModel
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
+@{
+    var rescheduling = Model.RescheduleAppointmentId.HasValue;
+    var self = Model.FamilyMembers.FirstOrDefault(p => p.PatientId == Model.PatientId);
+    var minDate = DateTime.Today.ToString("yyyy-MM-dd");
+    var maxDate = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd");
+    ViewData["Title"] = rescheduling ? "Reschedule appointment" : "Book appointment";
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">PATIENT PORTAL</span>
+    <h1>@(rescheduling ? "Reschedule appointment" : "Book an appointment")</h1>
+    <p>Choose who the visit is for, a department, a doctor, and an available time.</p>
+</div>
+
+<div class="portal-form-card booking-card">
+    <div class="sample-data-note">Doctor names and appointment times are demonstration data for this project.</div>
+    @if (rescheduling)
+    {
+        <div class="current-appointment-note"><strong>Current appointment</strong><span>@Model.CurrentAppointmentText</span></div>
+    }
+
+    <form asp-action="@(rescheduling ? "Reschedule" : "Book")" asp-route-id="@Model.RescheduleAppointmentId" method="post"
+          data-doctors-url="@Url.Action("Doctors", "Appointments")"
+          data-slots-url="@Url.Action("DaySlots", "Appointments")">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+        @if (rescheduling)
+        {
+            <input type="hidden" name="PatientId" value="@Model.PatientId" />
+        }
+
+        <div class="booking-step"><span>1</span><div><strong>Who is the appointment for?</strong><small>Choose yourself or a family member in this account.</small></div></div>
+        <div class="mb-3">
+            @if (rescheduling)
+            {
+                <label class="form-label">Patient</label>
+                <input class="form-control portal-input" value="@self?.Name (@self?.Relationship)" readonly />
+            }
+            else
+            {
+                <label asp-for="PatientId" class="form-label">Patient</label>
+                <select asp-for="PatientId" class="form-select portal-input" required>
+                    @foreach (var member in Model.FamilyMembers)
+                    {
+                        <option value="@member.PatientId">@member.Name (@member.Relationship)</option>
+                    }
+                </select>
+            }
+        </div>
+
+        <div class="booking-step"><span>2</span><div><strong>Choose a department</strong><small>Select the type of care you need.</small></div></div>
+        <div class="mb-3">
+            <label asp-for="DepartmentId" class="form-label">Department</label>
+            <select asp-for="DepartmentId" class="form-select portal-input" id="DepartmentId" required>
+                <option value="">Select a department</option>
+                @foreach (var department in Model.Departments)
+                {
+                    <option value="@department.DepartmentId">@department.Name</option>
+                }
+            </select>
+        </div>
+
+        <div class="booking-step"><span>3</span><div><strong>Choose a date and doctor</strong><small>Doctor availability depends on the department and date.</small></div></div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="AppointmentDate" class="form-label">Appointment date</label>
+                <input asp-for="AppointmentDate" class="form-control portal-input" type="date" id="AppointmentDate"
+                       min="@minDate" max="@maxDate" value="@Model.AppointmentDate?.ToString("yyyy-MM-dd")" required />
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DoctorId" class="form-label">Doctor</label>
+                <select asp-for="DoctorId" class="form-select portal-input" id="DoctorId" disabled="@(Model.Doctors.Count == 0)" required>
+                    <option value="">Select a doctor</option>
+                    @foreach (var doctor in Model.Doctors)
+                    {
+                        <option value="@doctor.DoctorId" data-fee="@doctor.ConsultationFee.ToString("0")" data-advance="@OPDManagementSystem.Data.AdvancePolicy.AmountFor(doctor.ConsultationFee).ToString("0")">@doctor.Name — @doctor.Specialty</option>
+                    }
+                </select>
+            </div>
+        </div>
+
+        <div class="booking-step"><span>4</span><div><strong>Choose an available time</strong><small>Green times are free; red times have already been booked.</small></div></div>
+        <div class="slot-legend"><span><i class="slot-dot free"></i>Available</span><span><i class="slot-dot booked"></i>Booked</span><span><i class="slot-dot chosen"></i>Selected</span></div>
+        <div class="slot-grid" id="SlotGrid" aria-live="polite">
+            @foreach (var slot in Model.DaySlots)
+            {
+                <button type="button" class="slot-choice @(slot.IsBooked ? "slot-booked" : "slot-free")" data-slot-id="@slot.AppointmentSlotId" disabled="@slot.IsBooked">
+                    @slot.StartsAt.ToString("hh:mm tt")
+                </button>
+            }
+            @if (Model.DaySlots.Count == 0)
+            {
+                <p class="slot-empty">Select a department and doctor to view times.</p>
+            }
+        </div>
+        <input type="hidden" asp-for="AppointmentSlotId" id="AppointmentSlotId" />
+        <div class="form-text mb-4">Each appointment is 20 minutes. Please arrive 15 minutes early.</div>
+
+        @if (!rescheduling)
+        {
+            @* FEATURE 30: Pay 20% of the doctor's fee by bKash or Nagad to hold the slot. *@
+            <div class="booking-step"><span>5</span><div><strong>Pay @OPDManagementSystem.Data.AdvancePolicy.Percent% advance</strong><small>The advance holds your time. Billing collects the rest after the visit.</small></div></div>
+            <div class="advance-box mb-4">
+                <p class="mb-2" id="AdvanceText">Select a doctor to see the fee and the advance.</p>
+                <ol class="advance-steps">
+                    <li>Send the advance with <strong>Send Money</strong> to the hospital's bKash <strong>@Configuration["AdvancePayment:BkashNumber"]</strong> or Nagad <strong>@Configuration["AdvancePayment:NagadNumber"]</strong>.</li>
+                    <li>Enter the number you sent from and the Transaction ID (TrxID) from the message.</li>
+                    <li>Reception checks the payment and then approves your appointment.</li>
+                </ol>
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <label asp-for="PaymentMethod" class="form-label">Paid with</label>
+                        <select asp-for="PaymentMethod" class="form-select portal-input" required>
+                            <option value="">Choose</option>
+                            @foreach (var m in OPDManagementSystem.Data.AdvancePolicy.Methods)
+                            {
+                                <option value="@m">@m</option>
+                            }
+                        </select>
+                        <span asp-validation-for="PaymentMethod" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="SenderNumber" class="form-label">Sent from (mobile number)</label>
+                        <input asp-for="SenderNumber" class="form-control portal-input" inputmode="numeric" maxlength="14" placeholder="017XXXXXXXX" required />
+                        <span asp-validation-for="SenderNumber" class="text-danger"></span>
+                    </div>
+                    <div class="col-md-4">
+                        <label asp-for="TransactionId" class="form-label">Transaction ID (TrxID)</label>
+                        <input asp-for="TransactionId" class="form-control portal-input" maxlength="20" autocomplete="off" placeholder="e.g. 9BX7KD2M4Q" required />
+                        <span asp-validation-for="TransactionId" class="text-danger"></span>
+                    </div>
+                </div>
+                <p class="advance-warning mt-3 mb-0">@OPDManagementSystem.Data.AdvancePolicy.NoRefundNote</p>
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn portal-primary">@(rescheduling ? "Save new appointment time" : "Confirm appointment")</button>
+            <a class="btn btn-outline-secondary" asp-controller="Appointments" asp-action="Index">Back to my appointments</a>
+        </div>
+    </form>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        (() => {
+            const form = document.querySelector('.booking-card form');
+            const department = document.getElementById('DepartmentId');
+            const doctor = document.getElementById('DoctorId');
+            const date = document.getElementById('AppointmentDate');
+            const slotId = document.getElementById('AppointmentSlotId');
+            const grid = document.getElementById('SlotGrid');
+            const initialDoctor = doctor.value;
+
+            function setDoctorOptions(items, selected = '') {
+                doctor.replaceChildren(new Option('Select a doctor', ''));
+                for (const item of items) {
+                    const option = new Option(item.text, item.id);
+                    option.dataset.fee = item.fee;
+                    option.dataset.advance = item.advance;
+                    if (String(item.id) === String(selected)) option.selected = true;
+                    doctor.add(option);
+                }
+                doctor.disabled = items.length === 0;
+                slotId.value = '';
+                showAdvance();
+            }
+
+            @* FEATURE 30: Shows the chosen doctor's fee and the 20% advance. *@
+            const advanceText = document.getElementById('AdvanceText');
+            function showAdvance() {
+                if (!advanceText) return;
+                const option = doctor.selectedOptions[0];
+                advanceText.textContent = option && option.dataset.fee
+                    ? `Consultation fee: ${option.dataset.fee} Tk. Advance to pay now (@OPDManagementSystem.Data.AdvancePolicy.Percent%): ${option.dataset.advance} Tk.`
+                    : 'Select a doctor to see the fee and the advance.';
+            }
+            doctor.addEventListener('change', showAdvance);
+
+            async function getJson(url) {
+                const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+                if (!response.ok) throw new Error('Could not load the available choices. Please refresh and try again.');
+                return await response.json();
+            }
+
+            async function loadDoctors(selected = '') {
+                if (!department.value) {
+                    setDoctorOptions([]);
+                    return;
+                }
+                const items = await getJson(`${form.dataset.doctorsUrl}?departmentId=${department.value}`);
+                setDoctorOptions(items, selected);
+            }
+
+            function showEmpty(message) {
+                grid.replaceChildren();
+                const note = document.createElement('p');
+                note.className = 'slot-empty';
+                note.textContent = message;
+                grid.append(note);
+            }
+
+            async function loadSlots() {
+                slotId.value = '';
+                if (!department.value || !doctor.value || !date.value) {
+                    showEmpty('Select a department, date, and doctor to view available times.');
+                    return;
+                }
+                const url = `${form.dataset.slotsUrl}?departmentId=${department.value}&doctorId=${doctor.value}&date=${date.value}`;
+                const slots = await getJson(url);
+                grid.replaceChildren();
+                if (!slots.length) {
+                    showEmpty('No appointment times are listed for this doctor and date. Please choose another date.');
+                    return;
+                }
+                @* FEATURE 01: Booked times are shown in red and cannot be clicked. *@
+                for (const slot of slots) {
+                    const button = document.createElement('button');
+                    button.type = 'button';
+                    button.className = `slot-choice ${slot.isBooked ? 'slot-booked' : 'slot-free'}`;
+                    button.textContent = slot.text;
+                    button.disabled = slot.isBooked;
+                    button.dataset.slotId = slot.id;
+                    if (!slot.isBooked) {
+                        button.addEventListener('click', () => {
+                            grid.querySelectorAll('.slot-choice').forEach(item => item.classList.remove('slot-selected'));
+                            button.classList.add('slot-selected');
+                            slotId.value = button.dataset.slotId;
+                        });
+                    }
+                    grid.append(button);
+                }
+            }
+
+            department.addEventListener('change', async () => {
+                try { await loadDoctors(); await loadSlots(); }
+                catch (error) { showEmpty(error.message); }
+            });
+            doctor.addEventListener('change', () => loadSlots().catch(error => showEmpty(error.message)));
+            date.addEventListener('change', () => loadSlots().catch(error => showEmpty(error.message)));
+
+            grid.addEventListener('click', event => {
+                const selected = event.target.closest('.slot-choice:not(:disabled)');
+                if (!selected) return;
+                grid.querySelectorAll('.slot-choice').forEach(item => item.classList.remove('slot-selected'));
+                selected.classList.add('slot-selected');
+                slotId.value = selected.dataset.slotId;
+            });
+
+            (async () => {
+                try {
+                    if (department.value) {
+                        await loadDoctors(initialDoctor);
+                        await loadSlots();
+                    } else {
+                        showEmpty('Select a department, date, and doctor to view available times.');
+                    }
+                } catch (error) { showEmpty(error.message); }
+            })();
+        })();
+    </script>
+}

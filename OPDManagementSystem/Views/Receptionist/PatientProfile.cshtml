@@ -1,0 +1,62 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistPatientProfileViewModel
+@{
+    ViewData["Title"] = "Patient profile";
+}
+<div class="portal-page-heading portal-heading-row">
+    <div><span class="portal-eyebrow">RECEPTION DESK</span><h1>Patient profile</h1><p>Review this patient's contact details and appointment history.</p></div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-outline-secondary" asp-action="Index">Back to desk</a>
+        <a class="btn portal-primary" asp-action="EditPatient" asp-route-id="@Model.Patient.PatientId">Update details</a>
+        <a class="btn btn-outline-danger" asp-controller="patients" asp-action="Delete" asp-route-id="@Model.Patient.PatientId">Delete patient</a>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="portal-form-card reception-profile-card">
+    <div class="reception-panel-heading"><h2>@Model.Patient.Name</h2><span class="reception-status">@(Model.Patient.IdentityUserId is null ? "Walk-in patient" : "Online patient")</span></div>
+    <dl class="reception-detail-list reception-profile-fields">
+        <div><dt>Patient ID</dt><dd>@Model.Patient.PatientId</dd></div>
+        <div><dt>Phone</dt><dd>@Model.Patient.Phone</dd></div>
+        <div><dt>Email</dt><dd>@(Model.Email ?? "No online account linked")</dd></div>
+    </dl>
+</section>
+
+<section class="reception-panel mt-4">
+    <div class="reception-panel-heading"><div><span class="portal-eyebrow">VISITS</span><h2>Appointment history</h2></div><a class="btn btn-sm portal-primary" asp-action="BookWalkIn" asp-route-patientId="@Model.Patient.PatientId">Book appointment</a></div>
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="portal-empty"><h3>No appointments yet</h3><p>This patient does not have an appointment record.</p></div>
+    }
+    else
+    {
+        <div class="table-responsive"><table class="table align-middle reception-table">
+            <thead><tr><th>Date and time</th><th>Department</th><th>Doctor</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var appointment in Model.Appointments)
+            {
+                <tr>
+                    <td>@appointment.Slot?.StartsAt.ToString("dd MMM yyyy · hh:mm tt")</td>
+                    <td>@appointment.Slot?.Doctor?.Department?.Name</td>
+                    <td>@appointment.Slot?.Doctor?.Name</td>
+                    <td>@appointment.Status</td>
+                    <td><a class="btn btn-sm btn-outline-primary" asp-action="AppointmentDetails" asp-route-id="@appointment.AppointmentId">Open</a></td>
+                </tr>
+            }
+            </tbody>
+        </table></div>
+    }
+</section>
+
+@{
+    var recordsPanel = new OPDManagementSystem.Models.ViewModels.MedicalRecordsPanelViewModel
+    {
+        Records = Model.Records,
+        FormController = "Receptionist",
+        FormAction = "AddRecord",
+        RouteId = Model.Patient.PatientId,
+        AllowDelete = true
+    };
+}
+<partial name="_MedicalRecordsPanel" model="recordsPanel" />

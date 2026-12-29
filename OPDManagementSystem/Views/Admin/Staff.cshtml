@@ -1,0 +1,51 @@
+@model OPDManagementSystem.Models.ViewModels.AdminStaffViewModel
+@* FEATURE 25: Receptionist and billing staff list, disable/enable. *@
+@{
+    ViewData["Title"] = "Staff";
+}
+
+<partial name="_AdminNav" />
+
+<nav class="admin-subtabs" aria-label="Staff type">
+    <a asp-action="Staff" asp-route-role="Receptionist" class="@(Model.Role == "Receptionist" ? "active" : "")">Receptionists</a>
+    <a asp-action="Staff" asp-route-role="BillingStaff" class="@(Model.Role == "BillingStaff" ? "active" : "")">Billing staff</a>
+</nav>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">STAFF LIST</span><h2>@Model.Staff.Count @Model.RoleTitle.ToLowerInvariant()</h2></div>
+        <div class="reception-actions">
+            <a class="btn portal-primary" asp-action="AddStaff" asp-route-role="@Model.Role">+ Add @(Model.Role == "BillingStaff" ? "billing staff" : "receptionist")</a>
+        </div>
+    </div>
+
+    @if (Model.Staff.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No accounts yet</h3></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Email (sign-in)</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var s in Model.Staff)
+                {
+                    <tr>
+                        <td><strong>@s.Email</strong></td>
+                        <td><span class="reception-status @(s.IsDisabled ? "admin-status-cancelled" : "")">@(s.IsDisabled ? "Disabled" : "Active")</span></td>
+                        <td>
+                            <div class="reception-row-actions">
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="ResetPassword" asp-route-id="@s.Id">New password</a>
+                                <form asp-action="ToggleStaff" asp-route-id="@s.Id" method="post" onsubmit="return confirm('@(s.IsDisabled ? "Allow this account to sign in again?" : "Disable this account? It will not be able to sign in.")');">
+                                    <button class="btn btn-sm @(s.IsDisabled ? "portal-primary" : "btn-outline-danger")" type="submit">@(s.IsDisabled ? "Enable" : "Disable")</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

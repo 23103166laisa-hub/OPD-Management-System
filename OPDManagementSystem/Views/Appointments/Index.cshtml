@@ -1,0 +1,66 @@
+@model IEnumerable<OPDManagementSystem.Models.Appointment>
+@{
+    ViewData["Title"] = "My appointments";
+}
+
+<div class="portal-page-heading portal-heading-row">
+    <div><span class="portal-eyebrow">PATIENT PORTAL</span><h1>My appointments</h1><p>See visits booked for you and your family members.</p></div>
+    <a class="btn portal-primary" asp-action="Book">Book appointment</a>
+</div>
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+@if (!Model.Any())
+{
+    <div class="portal-empty">
+        <span class="empty-calendar">▣</span>
+        <h3>Your appointment list is empty</h3>
+        <p>Choose a department, doctor, and available time to book your first visit.</p>
+        <a class="btn portal-primary" asp-action="Book">Book an appointment</a>
+    </div>
+}
+else
+{
+    <div class="appointment-list">
+        @foreach (var appointment in Model)
+        {
+            var canChange = (appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked
+                || appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Approved)
+                && appointment.Slot!.StartsAt > DateTime.Now;
+            var displayStatus = (appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked
+                || appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Approved)
+                && appointment.Slot!.StartsAt <= DateTime.Now ? "Past visit" : appointment.Status;
+            <article class="appointment-card appointment-card-full">
+                <div class="appointment-date"><strong>@appointment.Slot!.StartsAt.ToString("dd")</strong><span>@appointment.Slot.StartsAt.ToString("MMM yyyy")</span></div>
+                <div class="appointment-info">
+                    <strong>@appointment.Slot.Doctor?.Name</strong>
+                    <span>@appointment.Slot.Doctor?.Department?.Name · for @appointment.Patient?.Name</span>
+                    <small>@appointment.Slot.StartsAt.ToString("dddd, dd MMMM yyyy · hh:mm tt")</small>
+                    <small>Appointment #@appointment.AppointmentId</small>
+                    @if (appointment.Advance is { } advance)
+                    {
+                        @* FEATURE 30-31: Advance paid when booking and whether reception has checked it. *@
+                        var advanceText = advance.Status switch
+                        {
+                            OPDManagementSystem.Models.AdvanceStatuses.Verified => "received",
+                            OPDManagementSystem.Models.AdvanceStatuses.Rejected => "not found - booking cancelled",
+                            _ => "waiting for reception to check"
+                        };
+                        <small class="advance-line advance-@advance.Status.ToLowerInvariant()">Advance @advance.Amount.ToString("N0") Tk by @advance.Method (TrxID @advance.TransactionId): @advanceText</small>
+                    }
+                </div>
+                <div class="appointment-actions">
+                    <span class="status-pill @(canChange ? "status-booked" : "status-other")">@displayStatus</span>
+                    @if (canChange)
+                    {
+                        <a class="btn btn-sm btn-outline-primary" asp-action="Reschedule" asp-route-id="@appointment.AppointmentId">Reschedule</a>
+                        <form asp-action="Cancel" asp-route-id="@appointment.AppointmentId" method="post" onsubmit="return confirm(@(appointment.Advance is null ? "'Cancel this appointment?'" : "'Cancel this appointment? The advance is not refunded.'"));">
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                        </form>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+}

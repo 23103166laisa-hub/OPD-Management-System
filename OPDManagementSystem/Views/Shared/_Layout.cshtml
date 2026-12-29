@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - Comfort OPD</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/OPDManagementSystem.styles.css" asp-append-version="true" />
+</head>
+<body class="app-body">
+    <header>
+        <nav class="navbar navbar-expand-lg app-navbar shadow-sm">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <span class="brand-mark brand-mark-cdc" aria-hidden="true"></span>
+                    <span class="brand-copy">
+                        <strong>COMFORT</strong>
+                        <small>HOSPITAL &amp; DIAGNOSTIC CENTRE</small>
+                    </span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNavigation" aria-controls="mainNavigation" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNavigation">
+                    <ul class="navbar-nav ms-auto align-items-lg-center gap-lg-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            @if (User.IsInRole("Patient"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Patient" asp-action="Index">Home</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Patient" asp-action="Departments">Departments</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Patient" asp-action="Records" asp-route-section="prescriptions">Medical records</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Appointments" asp-action="Index">Appointments</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Patient" asp-action="Profile">Profile</a></li>
+                            }
+                            @if (User.IsInRole("Doctor"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Doctor" asp-action="Index">Doctor desk</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Doctor" asp-action="Slots">My slots</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Doctor" asp-action="History">Consultation history</a></li>
+                            }
+                            @if (User.IsInRole("BillingStaff"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Billing" asp-action="Index">Billing desk</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Billing" asp-action="Paid">Paid bills</a></li>
+                            }
+                            @* FEATURE 28: Admin menu *@
+                            @if (User.IsInRole("Administrator"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Index">Admin dashboard</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Appointments">Appointments</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Admin" asp-action="Doctors">Doctors</a></li>
+                            }
+                            @if (User.IsInRole("Receptionist"))
+                            {
+                                <li class="nav-item"><a class="nav-link" asp-controller="Receptionist" asp-action="Index">Reception desk</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="Receptionist" asp-action="LabReports">Lab reports</a></li>
+                                <li class="nav-item"><a class="nav-link" asp-controller="patients" asp-action="Index">Patient records</a></li>
+                            }
+                        }
+                    </ul>
+                    <div class="ms-lg-3 account-nav">
+                        <partial name="_LoginPartial" />
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="container app-main py-4">
+        @RenderBody()
+    </main>
+
+    @if (User.IsInRole("Patient"))
+    {
+        <nav class="patient-bottom-nav" aria-label="Patient navigation">
+            <a asp-controller="Patient" asp-action="Index"><span>⌂</span>Home</a>
+            <a asp-controller="Patient" asp-action="Records" asp-route-section="prescriptions"><span>▤</span>Records</a>
+            <a asp-controller="Appointments" asp-action="Index"><span>▣</span>Appointments</a>
+            <a asp-controller="Patient" asp-action="Profile"><span>♙</span>Profile</a>
+        </nav>
+    }
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

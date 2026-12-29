@@ -1,0 +1,52 @@
+@model OPDManagementSystem.Models.Bill
+@{
+    ViewData["Title"] = "Money receipt";
+    var visit = Model.Appointment!;
+}
+
+<style>
+    .receipt-paper { max-width: 650px; margin: 1.5rem auto; padding: 2.5rem; background: #fff; border: 1px solid #d8e0e8; border-radius: 1rem; }
+    @@media print {
+        .app-navbar, .no-print, footer { display: none !important; }
+        .app-main { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        .receipt-paper { max-width: none; margin: 0; padding: 1.5rem; border: 0; box-shadow: none !important; }
+        body, .app-body { background: #fff !important; }
+    }
+</style>
+
+<div class="no-print">
+    @if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+    <div class="d-flex justify-content-end gap-2">
+        <button type="button" class="btn portal-primary" onclick="window.print()">Print receipt</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Back to billing desk</a>
+    </div>
+</div>
+
+<article class="receipt-paper shadow-sm">
+    <header class="text-center">
+        <h1 class="h3 mb-1">Comfort Hospital &amp; Diagnostic Centre</h1>
+        <p class="text-muted">Outpatient Department · Money receipt</p>
+        <hr />
+    </header>
+    <dl class="row mb-0">
+        <dt class="col-5">Receipt no.</dt><dd class="col-7">#@Model.BillId</dd>
+        <dt class="col-5">Paid on</dt><dd class="col-7">@DateTime.SpecifyKind(Model.PaidAt, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</dd>
+        <dt class="col-5">Patient</dt><dd class="col-7">@visit.Patient?.Name</dd>
+        <dt class="col-5">Phone</dt><dd class="col-7">@visit.Patient?.Phone</dd>
+        <dt class="col-5">Doctor</dt><dd class="col-7">@visit.Slot?.Doctor?.Name · @visit.Slot?.Doctor?.Department?.Name</dd>
+        <dt class="col-5">Visit</dt><dd class="col-7">@visit.Slot?.StartsAt.ToString("dd MMM yyyy, hh:mm tt") · #@visit.AppointmentId</dd>
+        <dt class="col-5">Received by</dt><dd class="col-7">@Model.CollectedBy</dd>
+    </dl>
+    <hr />
+    @* FEATURE 32: The receipt shows the online advance and today's payment. *@
+    @if (visit.Advance?.Status == OPDManagementSystem.Models.AdvanceStatuses.Verified)
+    {
+        <p class="d-flex justify-content-between mb-1"><span>Advance paid online (@visit.Advance.Method, TrxID @visit.Advance.TransactionId)</span><span>@visit.Advance.Amount.ToString("N2") Tk</span></p>
+        <p class="d-flex justify-content-between mb-1"><span>Paid now</span><span>@Model.Amount.ToString("N2") Tk</span></p>
+        <p class="h4 d-flex justify-content-between mb-0"><span>Total paid</span><strong>@((visit.Advance.Amount + Model.Amount).ToString("N2")) Tk</strong></p>
+    }
+    else
+    {
+        <p class="h4 d-flex justify-content-between mb-0"><span>Amount paid</span><strong>@Model.Amount.ToString("N2") Tk</strong></p>
+    }
+</article>

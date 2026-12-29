@@ -1,0 +1,61 @@
+@model OPDManagementSystem.Models.ViewModels.AdminDoctorsViewModel
+@* FEATURE 24: Doctor list by department, and add department. *@
+@{
+    ViewData["Title"] = "Doctors";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">DEPARTMENT WISE</span>
+            <h2>@Model.Shown.Sum(d => d.Doctors.Count) doctors</h2>
+        </div>
+        <form asp-action="Doctors" method="get" class="reception-search admin-filter">
+            <select name="departmentId" class="form-select portal-input" aria-label="Department">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(d.DepartmentId == Model.DepartmentId)">@d.Name (@d.Doctors.Count)</option>
+                }
+            </select>
+            <button class="btn portal-primary" type="submit">Show</button>
+            <a class="btn btn-outline-primary" asp-action="AddDoctor" asp-route-departmentId="@Model.DepartmentId">+ Add doctor</a>
+        </form>
+    </div>
+
+    <form asp-action="AddDepartment" method="post" class="admin-inline-form mb-3">
+        <label for="newDepartment"><strong>New department:</strong></label>
+        <input id="newDepartment" name="name" maxlength="100" class="form-control portal-input" required />
+        <button class="btn btn-outline-secondary" type="submit">Add department</button>
+    </form>
+
+    @foreach (var department in Model.Shown)
+    {
+        <h3 class="admin-department-title">@department.Name <small>(@department.Doctors.Count)</small></h3>
+        @if (department.Doctors.Count == 0)
+        {
+            <p class="text-muted">No doctor yet. <a asp-action="AddDoctor" asp-route-departmentId="@department.DepartmentId">Add doctor</a></p>
+            continue;
+        }
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Doctor</th><th>Login</th><th>Patients per day</th><th>Upcoming</th><th>Status</th></tr></thead>
+                <tbody>
+                @foreach (var doctor in department.Doctors)
+                {
+                    var email = doctor.IdentityUserId is null ? null : Model.LoginEmails.GetValueOrDefault(doctor.IdentityUserId);
+                    <tr>
+                        <td><strong>@doctor.Name</strong><small class="d-block text-muted">@doctor.Specialty</small></td>
+                        <td>@(email ?? "No login yet")</td>
+                        <td>@doctor.DailyPatientLimit</td>
+                        <td>@Model.UpcomingCounts.GetValueOrDefault(doctor.DoctorId)</td>
+                        <td><span class="reception-status @(doctor.IsActive ? "" : "admin-status-cancelled")">@(doctor.IsActive ? "Active" : "Inactive")</span></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

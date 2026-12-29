@@ -1,0 +1,97 @@
+@model OPDManagementSystem.Models.ViewModels.DoctorAppointmentDetailsViewModel
+@{
+    ViewData["Title"] = "Patient consultation";
+}
+
+<div class="portal-page-heading portal-heading-row">
+    <div>
+        <span class="portal-eyebrow">DOCTOR PORTAL</span>
+        <h1>Patient consultation</h1>
+        <p>@Model.Appointment.Slot!.StartsAt.ToString("dddd, dd MMMM yyyy · hh:mm tt") · Appointment #@Model.Appointment.AppointmentId</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-date="@DateOnly.FromDateTime(Model.Appointment.Slot.StartsAt).ToString("yyyy-MM-dd")">Back to appointments</a>
+</div>
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="portal-form-card mb-4">
+    <h2 class="h4">Patient details</h2>
+    <dl class="row mb-0">
+        <dt class="col-sm-3">Patient name</dt><dd class="col-sm-9">@Model.Appointment.Patient?.Name</dd>
+        <dt class="col-sm-3">Phone number</dt><dd class="col-sm-9">@Model.Appointment.Patient?.Phone</dd>
+        <dt class="col-sm-3">Department</dt><dd class="col-sm-9">@Model.Appointment.Slot.Doctor?.Department?.Name</dd>
+        <dt class="col-sm-3">Doctor</dt><dd class="col-sm-9">@Model.Appointment.Slot.Doctor?.Name</dd>
+        <dt class="col-sm-3">Appointment status</dt><dd class="col-sm-9">@Model.Appointment.Status</dd>
+    </dl>
+</section>
+
+<section class="portal-form-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div><h2 class="h4 mb-1">Consultation and prescription</h2><p class="text-muted mb-0">@(Model.CanConsult ? "Saving this form records the consultation and completes the appointment." : "Available on the appointment day.")</p></div>
+        @if (Model.HasConsultation && (!string.IsNullOrWhiteSpace(Model.Prescription) || !string.IsNullOrWhiteSpace(Model.TestsAdvised)))
+        {
+            <a class="btn btn-outline-primary" asp-action="PrintPrescription" asp-route-id="@Model.Appointment.AppointmentId">Print prescription</a>
+        }
+    </div>
+
+    @if (!Model.CanConsult)
+    {
+        @* FEATURE 36: Before the appointment day there is no consultation form - only the patient details and records. *@
+        <div class="portal-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>Consultation opens on @Model.Appointment.Slot.StartsAt.ToString("dddd, dd MMM yyyy")</h3>
+            <p>This visit is at @Model.Appointment.Slot.StartsAt.ToString("hh:mm tt") on that day. Until then you can see the patient's details and earlier records below, but you cannot write notes, prescribe medicine or advise tests.</p>
+        </div>
+    }
+    else
+    {
+        <form asp-action="SaveConsultation" asp-route-id="@Model.Appointment.AppointmentId" method="post">
+            <div asp-validation-summary="All" class="text-danger mb-3"></div>
+            <div class="mb-3">
+                <label asp-for="ChiefComplaint" class="form-label"></label>
+                <textarea asp-for="ChiefComplaint" class="form-control portal-input" rows="2" maxlength="500"></textarea>
+                <span asp-validation-for="ChiefComplaint" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Diagnosis" class="form-label"></label>
+                <textarea asp-for="Diagnosis" class="form-control portal-input" rows="2" maxlength="500"></textarea>
+                <span asp-validation-for="Diagnosis" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="ConsultationNotes" class="form-label"></label>
+                <textarea asp-for="ConsultationNotes" class="form-control portal-input" rows="5" maxlength="3000"></textarea>
+                <span asp-validation-for="ConsultationNotes" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Prescription" class="form-label"></label>
+                <textarea asp-for="Prescription" class="form-control portal-input" rows="5" maxlength="1000" placeholder="Medicine — dose — frequency — duration"></textarea>
+                <span asp-validation-for="Prescription" class="text-danger"></span>
+                <div class="form-text">Write each medicine and its instructions on a separate line. The patient can view saved prescriptions in Medical records.</div>
+            </div>
+            <div class="mb-3">
+                <label asp-for="TestsAdvised" class="form-label"></label>
+                <textarea asp-for="TestsAdvised" class="form-control portal-input" rows="3" maxlength="1000"></textarea>
+                <span asp-validation-for="TestsAdvised" class="text-danger"></span>
+                <div class="form-text">The patient sees these tests in Medical records and on the printed prescription.</div>
+            </div>
+            <div class="mb-4">
+                <label asp-for="FollowUpInstructions" class="form-label"></label>
+                <textarea asp-for="FollowUpInstructions" class="form-control portal-input" rows="3" maxlength="1000"></textarea>
+                <span asp-validation-for="FollowUpInstructions" class="text-danger"></span>
+            </div>
+            <button type="submit" class="btn portal-primary">Save consultation</button>
+        </form>
+    }
+</section>
+
+@* Read-only: the doctor sees the patient's earlier prescriptions, advised tests, and report PDFs. *@
+@{
+    var recordsPanel = new OPDManagementSystem.Models.ViewModels.MedicalRecordsPanelViewModel
+    {
+        Records = Model.PatientRecords
+    };
+}
+<partial name="_MedicalRecordsPanel" model="recordsPanel" />
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

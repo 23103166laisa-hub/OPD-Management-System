@@ -1,0 +1,49 @@
+@model OPDManagementSystem.Models.ViewModels.PaidBillsViewModel
+@{
+    ViewData["Title"] = "Paid bills";
+}
+
+<section class="reception-hero">
+    <div>
+        <span class="portal-eyebrow">COMFORT OPD</span>
+        <h1>Paid bills</h1>
+    </div>
+    <div class="reception-actions">
+        <a class="btn btn-outline-secondary" asp-action="Index">Billing desk</a>
+    </div>
+</section>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">@Model.SelectedDate.ToString("dd MMM yyyy")</span><h2>Total received: @Model.Total.ToString("N2") Tk</h2></div>
+        <form asp-action="Paid" method="get" class="reception-search">
+            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="Payment date" />
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    @if (Model.Bills.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No bills paid on this date</h3></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Bill</th><th>Patient</th><th>Doctor</th><th>Amount</th><th>Receipt</th></tr></thead>
+                <tbody>
+                @foreach (var bill in Model.Bills)
+                {
+                    <tr>
+                        <td><strong>#@bill.BillId</strong><small class="d-block text-muted">@DateTime.SpecifyKind(bill.PaidAt, DateTimeKind.Utc).ToLocalTime().ToString("hh:mm tt")</small></td>
+                        <td><strong>@bill.Appointment?.Patient?.Name</strong><small class="d-block text-muted">@bill.Appointment?.Patient?.Phone</small></td>
+                        <td>@bill.Appointment?.Slot?.Doctor?.Name</td>
+                        <td>@bill.Amount.ToString("N2") Tk</td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Receipt" asp-route-id="@bill.BillId">View / print</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

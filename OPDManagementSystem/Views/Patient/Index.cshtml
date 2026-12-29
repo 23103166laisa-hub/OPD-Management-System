@@ -1,0 +1,84 @@
+@model OPDManagementSystem.Models.ViewModels.PatientDashboardViewModel
+@{
+    ViewData["Title"] = "Patient home";
+}
+
+@if (TempData["SuccessMessage"] is string success)
+{
+    <div class="alert alert-success" role="status">@success</div>
+}
+
+<section class="patient-welcome">
+    <div class="patient-welcome-copy">
+        <span class="portal-eyebrow">COMFORT OPD PATIENT PORTAL</span>
+        <h1>Hello, @Model.PatientName</h1>
+        <p>Your appointments and care information, in one place.</p>
+        <div class="welcome-actions">
+            <a class="btn portal-primary" asp-controller="Appointments" asp-action="Book">▣ &nbsp;Book an appointment</a>
+            <a class="btn btn-outline-light" asp-action="Departments">Browse departments</a>
+        </div>
+    </div>
+    <div class="welcome-stat"><strong>@Model.UpcomingAppointmentCount</strong><span>upcoming appointments</span></div>
+</section>
+
+<section class="portal-section quick-section">
+    <div class="portal-section-heading"><div><span class="portal-eyebrow">QUICK ACCESS</span><h2>Your care</h2></div></div>
+    <div class="patient-quick-grid">
+        <a class="patient-quick-card" asp-action="Records" asp-route-section="prescriptions"><span class="quick-icon">Rx</span><strong>Prescriptions</strong><small>@Model.PrescriptionCount records</small></a>
+        <a class="patient-quick-card" asp-action="Records" asp-route-section="reports"><span class="quick-icon">▤</span><strong>Lab reports</strong><small>@Model.ReportCount lab reports</small></a>
+        <a class="patient-quick-card" asp-action="MyDoctors"><span class="quick-icon">✚</span><strong>My doctors</strong><small>Doctors you have visited</small></a>
+        <a class="patient-quick-card" asp-action="Records" asp-route-section="medicines"><span class="quick-icon">◉</span><strong>My medicines</strong><small>@Model.MedicineCount @(Model.MedicineCount == 1 ? "medicine" : "medicines") prescribed</small></a>
+    </div>
+</section>
+
+<section class="portal-section">
+    <div class="portal-section-heading">
+        <div><span class="portal-eyebrow">MY ACCOUNT</span><h2>Your patient account</h2></div>
+    </div>
+    <div class="family-strip">
+        <div class="family-member"><span class="family-avatar">♙</span><span><strong>@Model.PatientName</strong><small>Patient</small></span></div>
+    </div>
+</section>
+
+<section class="portal-section">
+    <div class="portal-section-heading">
+        <div><span class="portal-eyebrow">YOUR SCHEDULE</span><h2>Upcoming appointments</h2></div>
+        <a asp-controller="Appointments" asp-action="Index">View all</a>
+    </div>
+    @if (Model.UpcomingAppointments.Count == 0)
+    {
+        <div class="portal-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>No appointments scheduled yet</h3>
+            <p>Choose a department and doctor to find an available time.</p>
+            <a class="btn portal-primary" asp-controller="Appointments" asp-action="Book">Find a doctor</a>
+        </div>
+    }
+    else
+    {
+        <div class="appointment-list">
+            @foreach (var appointment in Model.UpcomingAppointments)
+            {
+                <article class="appointment-card">
+                    <div class="appointment-date"><strong>@appointment.Slot!.StartsAt.ToString("dd")</strong><span>@appointment.Slot.StartsAt.ToString("MMM yyyy")</span></div>
+                    <div class="appointment-info">
+                        <strong>@appointment.Slot.Doctor?.Name</strong>
+                        <span>@appointment.Slot.Doctor?.Department?.Name · for @appointment.Patient?.Name</span>
+                        <small>@appointment.Slot.StartsAt.ToString("dddd, hh:mm tt")</small>
+                    </div>
+                    <span class="status-pill status-booked">Confirmed</span>
+                </article>
+            }
+        </div>
+    }
+</section>
+
+<section class="portal-section information-section">
+    <div class="portal-section-heading"><div><span class="portal-eyebrow">INFORMATION DESK</span><h2>Need help?</h2></div></div>
+    <div class="information-grid">
+        <a class="information-card" href="tel:10673"><span>☏</span><strong>Support</strong><small>Comfort Hospital Hotline · 10673</small></a>
+        <a class="information-card" href="tel:01769016652"><span>♥</span><strong>Blood support</strong><small>Blood Bank · 01769016652</small></a>
+        <a class="information-card" href="tel:01769015992"><span>＋</span><strong>Ambulance</strong><small>Ambulance · 01769015992</small></a>
+        <a class="information-card" asp-action="Departments"><span>✚</span><strong>Departments</strong><small>Find the right OPD service</small></a>
+    </div>
+</section>

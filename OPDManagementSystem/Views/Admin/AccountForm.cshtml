@@ -1,0 +1,49 @@
+@model OPDManagementSystem.Models.ViewModels.AdminAccountFormViewModel
+@* FEATURE 25: Add staff account or set a new password. *@
+@{
+    ViewData["Title"] = Model.Heading;
+    // One form for two jobs: add staff, set a new password.
+    var action = Model.IsReset ? "ResetPassword" : "AddStaff";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel reception-form-card">
+    <form asp-action="@action" asp-route-id="@Model.UserId" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+        <input type="hidden" asp-for="Role" />
+
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label">Email (used to sign in)</label>
+            @if (Model.IsReset)
+            {
+                <input class="form-control portal-input" value="@Model.Email" readonly />
+            }
+            else
+            {
+                <input asp-for="Email" class="form-control portal-input" autocomplete="off" />
+                <span asp-validation-for="Email" class="text-danger"></span>
+            }
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label">@(Model.IsReset ? "New password" : "Password")</label>
+            <input asp-for="Password" class="form-control portal-input" autocomplete="new-password" placeholder="At least 6 characters" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="ConfirmPassword" class="form-label"></label>
+            <input asp-for="ConfirmPassword" class="form-control portal-input" autocomplete="new-password" />
+            <span asp-validation-for="ConfirmPassword" class="text-danger"></span>
+        </div>
+        <p class="text-muted">Give this password to the person directly. They can sign in with it at once.</p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn portal-primary" type="submit">@(Model.IsReset ? "Save new password" : "Create account")</button>
+            <a class="btn btn-outline-secondary" asp-action="Staff" asp-route-role="@(Model.Role ?? "Receptionist")">Back</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,57 @@
+@model OPDManagementSystem.Models.ViewModels.AdminDailyLimitsViewModel
+@* FEATURE 23: Daily patient limit for each doctor. *@
+@{
+    ViewData["Title"] = "Daily patient limit";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">PATIENTS PER DAY</span>
+            <h2>How many patients each doctor can see in one day</h2>
+            <p class="text-muted mb-0">When a doctor reaches the limit, no more bookings are taken for that date (patient, walk-in and reschedule). Allowed: 1 to 20.</p>
+        </div>
+        <form asp-action="DailyLimits" method="get" class="reception-search admin-filter">
+            <select name="departmentId" class="form-select portal-input" aria-label="Department">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(d.DepartmentId == Model.DepartmentId)">@d.Name</option>
+                }
+            </select>
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    <form asp-action="SetDailyLimit" method="post" class="admin-inline-form mb-3" onsubmit="return confirm('Set this limit for every doctor shown?');">
+        <input type="hidden" name="all" value="true" />
+        <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
+        <label for="allLimit"><strong>Set the same limit for all @Model.Doctors.Count doctors shown:</strong></label>
+        <input id="allLimit" type="number" name="limit" min="1" max="20" value="5" class="form-control portal-input admin-number" required />
+        <button class="btn btn-outline-primary" type="submit">Apply to all</button>
+    </form>
+
+    <div class="table-responsive">
+        <table class="table align-middle reception-table">
+            <thead><tr><th>Doctor</th><th>Department</th><th>Patients per day</th></tr></thead>
+            <tbody>
+            @foreach (var doctor in Model.Doctors)
+            {
+                <tr>
+                    <td><strong>@doctor.Name</strong><small class="d-block text-muted">@doctor.Specialty@(doctor.IsActive ? "" : " · inactive")</small></td>
+                    <td>@doctor.Department?.Name</td>
+                    <td>
+                        <form asp-action="SetDailyLimit" asp-route-id="@doctor.DoctorId" method="post" class="admin-inline-form">
+                            <input type="hidden" name="departmentId" value="@Model.DepartmentId" />
+                            <input type="number" name="limit" min="1" max="20" value="@doctor.DailyPatientLimit" class="form-control portal-input admin-number" aria-label="Patients per day for @doctor.Name" required />
+                            <button class="btn btn-sm portal-primary" type="submit">Save</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

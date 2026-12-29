@@ -1,0 +1,73 @@
+@model OPDManagementSystem.Models.ViewModels.AdminSlotsViewModel
+@* FEATURE 22: One day's slots for every doctor, and who booked them. *@
+@{
+    ViewData["Title"] = "Slots";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">@Model.SelectedDate.ToString("dddd, dd MMM yyyy")</span>
+            <h2>@Model.TotalPatients patients · @Model.BookedSlots of @Model.TotalSlots slots booked</h2>
+        </div>
+        <form asp-action="Slots" method="get" class="reception-search admin-filter">
+            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="Date" />
+            <select name="departmentId" class="form-select portal-input" aria-label="Department">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(d.DepartmentId == Model.DepartmentId)">@d.Name</option>
+                }
+            </select>
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    <div class="slot-legend"><span><i class="slot-dot free"></i>Free</span><span><i class="slot-dot booked"></i>Booked (patient name)</span></div>
+
+    @if (Model.Doctors.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No doctors found</h3></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Doctor</th><th>Patients / limit</th><th>Slots</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Doctors)
+                {
+                    <tr>
+                        <td><strong>@row.Doctor.Name</strong><small class="d-block text-muted">@row.Doctor.Department?.Name@(row.Doctor.IsActive ? "" : " · inactive")</small></td>
+                        <td>
+                            <strong>@row.PatientCount / @row.Doctor.DailyPatientLimit</strong>
+                            @if (row.IsFull) { <span class="reception-status admin-status-cancelled">Full</span> }
+                        </td>
+                        <td>
+                            <div class="admin-slot-grid">
+                                @foreach (var slot in row.Slots)
+                                {
+                                    if (slot.Appointment is null)
+                                    {
+                                        <span class="admin-slot free">@slot.StartsAt.ToString("hh:mm tt")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="admin-slot booked" title="@slot.Appointment.Status · @slot.Appointment.Patient?.Phone">
+                                            @slot.StartsAt.ToString("hh:mm tt")<small>@slot.Appointment.Patient?.Name · @slot.Appointment.Status</small>
+                                        </span>
+                                    }
+                                }
+                                @if (row.Slots.Count == 0) { <span class="text-muted">No slots on this date</span> }
+                            </div>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

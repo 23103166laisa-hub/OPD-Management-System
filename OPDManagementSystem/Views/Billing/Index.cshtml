@@ -1,0 +1,54 @@
+@model OPDManagementSystem.Models.ViewModels.BillingDeskViewModel
+@{
+    ViewData["Title"] = "Billing desk";
+}
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="reception-hero">
+    <div>
+        <span class="portal-eyebrow">COMFORT OPD</span>
+        <h1>Billing desk</h1>
+    </div>
+    <div class="reception-actions">
+        <a class="btn btn-outline-secondary" asp-action="Paid">Paid bills</a>
+    </div>
+</section>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">CONSULTATION COMPLETED</span><h2>Waiting for payment</h2></div>
+        <form asp-action="Index" method="get" class="reception-search">
+            <input type="search" name="search" value="@Model.SearchTerm" class="form-control portal-input" placeholder="Patient name or phone" aria-label="Search patient" />
+            <button class="btn portal-primary" type="submit">Search</button>
+        </form>
+    </div>
+
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="portal-empty reception-empty">
+            <h3>No payments waiting</h3>
+            <p>A patient appears here after the doctor saves the consultation.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Visit</th><th>Patient</th><th>Department / Doctor</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <tr>
+                        <td><strong>@appointment.Slot!.StartsAt.ToString("dd MMM yyyy, hh:mm tt")</strong><small class="d-block text-muted">#@appointment.AppointmentId</small></td>
+                        <td><strong>@appointment.Patient?.Name</strong><small class="d-block text-muted">@appointment.Patient?.Phone</small></td>
+                        <td><strong>@appointment.Slot.Doctor?.Department?.Name</strong><small class="d-block text-muted">@appointment.Slot.Doctor?.Name</small></td>
+                        <td><a class="btn btn-sm portal-primary" asp-action="Collect" asp-route-id="@appointment.AppointmentId">Receive payment</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

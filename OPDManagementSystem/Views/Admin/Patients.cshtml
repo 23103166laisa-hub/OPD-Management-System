@@ -1,0 +1,43 @@
+@model OPDManagementSystem.Models.ViewModels.AdminPatientsViewModel
+@* FEATURE 26: Patient list. *@
+@{
+    ViewData["Title"] = "Patients";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">PATIENT LIST</span><h2>@Model.Patients.Count patients</h2></div>
+        <form asp-action="Patients" method="get" class="reception-search">
+            <input type="search" name="search" value="@Model.Search" class="form-control portal-input" placeholder="Patient name or phone" aria-label="Search patient" />
+            <button class="btn portal-primary" type="submit">Search</button>
+        </form>
+    </div>
+
+    @if (Model.Patients.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No patients found</h3></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Patient</th><th>Relationship</th><th>Account</th><th>Visits</th><th>Next visit</th><th></th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.Patients)
+                {
+                    <tr>
+                        <td><strong>@row.Patient.Name</strong><small class="d-block text-muted">@row.Patient.Phone</small></td>
+                        <td>@row.Patient.Relationship</td>
+                        <td>@(row.AccountEmail ?? "Walk-in (no account)")</td>
+                        <td>@row.TotalVisits <small class="text-muted">(@row.CompletedVisits completed)</small></td>
+                        <td>@(row.NextVisit?.ToString("dd MMM yyyy, hh:mm tt") ?? "-")</td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Appointments" asp-route-search="@row.Patient.Phone">Appointments</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

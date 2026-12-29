@@ -1,0 +1,31 @@
+@model OPDManagementSystem.Models.ViewModels.PatientDoctorsViewModel
+@{
+    ViewData["Title"] = "My doctors";
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">PATIENT PORTAL</span>
+    <h1>My doctors</h1>
+    <p>Doctors connected to appointments in your account.</p>
+</div>
+
+@if (!Model.Doctors.Any())
+{
+    <div class="portal-empty">
+        <span class="empty-calendar">✚</span>
+        <h3>No doctors yet</h3>
+        <p>After you book an appointment, that doctor will appear here.</p>
+        <a class="btn portal-primary" asp-controller="Appointments" asp-action="Book">Book an appointment</a>
+    </div>
+}
+else
+{
+    <div class="doctor-card-grid">
+        @foreach (var doctor in Model.Doctors)
+        {
+            <article class="doctor-card"><span class="doctor-avatar">✚</span><div><strong>@doctor.DoctorName</strong><span>@doctor.Specialty</span><small>@doctor.DepartmentName</small>
+                @if (doctor.LastAppointment.HasValue) { <small>Last visit: @doctor.LastAppointment.Value.ToString("dd MMM yyyy")</small> }
+            </div></article>
+        }
+    </div>
+}

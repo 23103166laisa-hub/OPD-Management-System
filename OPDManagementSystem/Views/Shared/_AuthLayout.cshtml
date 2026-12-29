@@ -1,0 +1,40 @@
+@{
+    Layout = null;
+    var pageTitle = ViewData["Title"] as string ?? "Patient account";
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle - Comfort OPD</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body class="auth-page">
+    <main class="auth-main">
+        <section class="auth-card" aria-label="Comfort OPD account access">
+            <div class="auth-brand">
+                <div class="comfort-logo-pair" role="img" aria-label="Comfort Diagnostic Center and Comfort Nursing Home logos">
+                    <span class="comfort-logo comfort-logo-cdc"></span>
+                    <span class="comfort-logo comfort-logo-hospital"></span>
+                </div>
+                <div class="auth-brand-name">COMFORT</div>
+                <div class="auth-brand-subtitle">HOSPITAL &amp; DIAGNOSTIC CENTRE</div>
+                <div class="auth-brand-rule"><span></span></div>
+                <div class="auth-portal-label">OUTPATIENT DEPARTMENT</div>
+            </div>
+
+            <div class="auth-content">
+                @RenderBody()
+            </div>
+        </section>
+        <p class="auth-footer">© 2026 Comfort Hospital &amp; Diagnostic Centre <span>·</span> OPD Appointment Portal</p>
+    </main>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

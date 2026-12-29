@@ -1,0 +1,128 @@
+@model OPDManagementSystem.Models.ViewModels.DoctorDashboardViewModel
+@* FEATURE 05: Doctor desk - the doctor's own approved appointments. *@
+@* FEATURE 34: Also every upcoming appointment of this doctor (next days, next month), with patient search. *@
+@{
+    ViewData["Title"] = "Doctor desk";
+    var isToday = Model.ShownDate == DateOnly.FromDateTime(DateTime.Today);
+    var searching = !string.IsNullOrEmpty(Model.SearchTerm);
+}
+
+<div class="portal-page-heading portal-heading-row">
+    <div>
+        <span class="portal-eyebrow">DOCTOR PORTAL</span>
+        <h1>Doctor desk</h1>
+        <p>@Model.Doctor.Name · @Model.Doctor.Specialty · @Model.Doctor.Department?.Name</p>
+    </div>
+</div>
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="portal-form-card mb-4">
+    @* FEATURE 34: Date and patient search. The search works on both lists below. *@
+    <form method="get" asp-action="Index" class="d-flex flex-wrap align-items-end gap-3">
+        <div>
+            <label for="appointmentDate" class="form-label">Appointment date</label>
+            <input id="appointmentDate" type="date" name="date" class="form-control portal-input"
+                   value="@(Model.SelectedDate?.ToString("yyyy-MM-dd") ?? string.Empty)" />
+        </div>
+        <div>
+            <label for="patientSearch" class="form-label">Patient name or phone</label>
+            <input id="patientSearch" type="search" name="search" value="@Model.SearchTerm" class="form-control portal-input" placeholder="Search patient" />
+        </div>
+        <button type="submit" class="btn portal-primary">Search</button>
+        <a asp-action="Index" class="btn btn-outline-secondary">Today</a>
+    </form>
+    <p class="form-text mb-0 mt-2">Reception-approved appointments open here for consultation. New bookings show under Upcoming appointments until reception approves them.</p>
+</section>
+
+<section class="portal-form-card">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h2 class="h4 mb-0">@(isToday ? "Today's appointments" : $"Appointments · {Model.ShownDate:dd MMM yyyy}")@(searching ? $" · \"{Model.SearchTerm}\"" : "")</h2>
+        <span class="status-pill status-booked">@Model.Appointments.Count appointment(s)</span>
+    </div>
+
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="portal-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>@(isToday ? "No approved appointments today" : "No approved appointments on this date")</h3>
+            <p>Later appointments are listed under Upcoming appointments below.</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Date / time</th><th>Patient</th><th>Phone</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <tr>
+                        <td><strong>@appointment.Slot!.StartsAt.ToString("dd MMM yyyy")</strong><small class="d-block text-muted">@appointment.Slot.StartsAt.ToString("hh:mm tt")</small></td>
+                        <td><strong>@appointment.Patient?.Name</strong></td>
+                        <td>@appointment.Patient?.Phone</td>
+                        <td><span class="status-pill status-booked">@appointment.Status</span></td>
+                        <td><a class="btn btn-sm btn-outline-primary" asp-action="Details" asp-route-id="@appointment.AppointmentId">Open patient record</a></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@* FEATURE 34: Upcoming appointments of this doctor - Booked and Approved, after the day shown above. *@
+<section class="portal-form-card mt-4" id="upcoming">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-1">
+        <h2 class="h4 mb-0">Upcoming appointments@(searching ? $" · \"{Model.SearchTerm}\"" : "")</h2>
+        <span class="status-pill status-booked">@Model.UpcomingTotal appointment(s)</span>
+    </div>
+    <p class="form-text mb-3">
+        From @Model.UpcomingFrom.ToString("dd MMM yyyy") onward. "Waiting for approval" means reception has not approved it yet. You can view an approved patient now; consultation opens on the appointment day.
+        @if (Model.UpcomingTotal > Model.UpcomingAppointments.Count)
+        {
+            <text>Showing the first @Model.UpcomingAppointments.Count of @Model.UpcomingTotal; search a name or phone to find others.</text>
+        }
+    </p>
+
+    @if (Model.UpcomingAppointments.Count == 0)
+    {
+        <div class="portal-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>No upcoming appointments</h3>
+            <p>@(searching ? "No later appointment matches this search." : "No patient has booked you for a later date yet.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <thead>
+                    <tr><th>Date / time</th><th>Patient</th><th>Phone</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                @foreach (var appointment in Model.UpcomingAppointments)
+                {
+                    var approved = appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Approved;
+                    <tr>
+                        <td><strong>@appointment.Slot!.StartsAt.ToString("dd MMM yyyy")</strong><small class="d-block text-muted">@appointment.Slot.StartsAt.ToString("dddd · hh:mm tt")</small></td>
+                        <td><strong>@appointment.Patient?.Name</strong></td>
+                        <td>@appointment.Patient?.Phone</td>
+                        <td><span class="status-pill @(approved ? "status-booked" : "status-other")">@(approved ? "Approved" : "Waiting for approval")</span></td>
+                        <td>
+                            @if (approved)
+                            {
+                                @* FEATURE 36: A later visit can only be viewed; consultation opens on its day. *@
+                                <a class="btn btn-sm btn-outline-secondary" asp-action="Details" asp-route-id="@appointment.AppointmentId">View patient</a>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,68 @@
+@model OPDManagementSystem.Models.ViewModels.AdminDoctorFormViewModel
+@* FEATURE 24: Add a new doctor (login optional). *@
+@{
+    ViewData["Title"] = "Add doctor";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel reception-form-card">
+    <form asp-action="AddDoctor" method="post">
+        <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
+
+        <div class="mb-3">
+            <label asp-for="Name" class="form-label">Doctor name</label>
+            <input asp-for="Name" class="form-control portal-input" placeholder="Dr. ..." />
+            <span asp-validation-for="Name" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Specialty" class="form-label"></label>
+            <input asp-for="Specialty" class="form-control portal-input" />
+            <span asp-validation-for="Specialty" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="DepartmentId" class="form-label"></label>
+            <select asp-for="DepartmentId" class="form-select portal-input">
+                <option value="">Choose a department</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId">@d.Name</option>
+                }
+            </select>
+            <span asp-validation-for="DepartmentId" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="DailyPatientLimit" class="form-label"></label>
+            <input asp-for="DailyPatientLimit" type="number" min="1" max="20" class="form-control portal-input admin-number" />
+            <span asp-validation-for="DailyPatientLimit" class="text-danger"></span>
+        </div>
+        @* FEATURE 29: Doctor fee. The patient pays 20% of it when booking online. *@
+        <div class="mb-3">
+            <label asp-for="ConsultationFee" class="form-label"></label>
+            <input asp-for="ConsultationFee" type="number" min="100" max="100000" step="1" class="form-control portal-input admin-number" />
+            <span asp-validation-for="ConsultationFee" class="text-danger"></span>
+        </div>
+
+        <h3 class="admin-department-title">Doctor login (optional)</h3>
+        <p class="text-muted">Fill both to create the doctor's sign-in now, or leave both empty if the doctor will create it later from the Doctor sign-in page.</p>
+        <div class="mb-3">
+            <label asp-for="Email" class="form-label"></label>
+            <input asp-for="Email" class="form-control portal-input" autocomplete="off" />
+            <span asp-validation-for="Email" class="text-danger"></span>
+        </div>
+        <div class="mb-3">
+            <label asp-for="Password" class="form-label"></label>
+            <input asp-for="Password" class="form-control portal-input" autocomplete="new-password" />
+            <span asp-validation-for="Password" class="text-danger"></span>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button class="btn portal-primary" type="submit">Add doctor</button>
+            <a class="btn btn-outline-secondary" asp-action="Doctors">Back to doctors</a>
+        </div>
+    </form>
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

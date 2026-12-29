@@ -1,0 +1,39 @@
+@model List<OPDManagementSystem.Models.Department>
+@{
+    ViewData["Title"] = "OPD departments";
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">COMFORT OPD</span>
+    <h1>All departments</h1>
+    <p>Search the OPD services and choose a department when booking an appointment.</p>
+</div>
+
+<div class="department-search-wrap"><span>⌕</span><input id="departmentSearch" class="form-control portal-input" type="search" placeholder="Search department..." aria-label="Search departments" /></div>
+<div class="department-grid" id="departmentGrid">
+    @foreach (var department in Model)
+    {
+        <a class="department-card" data-department="@department.Name.ToLowerInvariant()" asp-controller="Appointments" asp-action="Book" asp-route-departmentId="@department.DepartmentId">
+            <span class="department-mark">＋</span>
+            <strong>@department.Name</strong>
+            <small>Outpatient service</small>
+        </a>
+    }
+</div>
+<p class="portal-empty d-none" id="noDepartments">No department matches that search.</p>
+<div class="department-cta"><p>Found the department you need?</p><a class="btn portal-primary" asp-controller="Appointments" asp-action="Book">Continue to booking</a></div>
+
+@section Scripts {
+    <script>
+        document.getElementById('departmentSearch')?.addEventListener('input', event => {
+            const query = event.target.value.trim().toLowerCase();
+            let visible = 0;
+            document.querySelectorAll('.department-card').forEach(card => {
+                const match = card.dataset.department.includes(query);
+                card.classList.toggle('d-none', !match);
+                if (match) visible++;
+            });
+            document.getElementById('noDepartments')?.classList.toggle('d-none', visible > 0);
+        });
+    </script>
+}

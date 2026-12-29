@@ -1,0 +1,15 @@
+@model OPDManagementSystem.Models.PatientMedicalRecord
+@* FEATURE 38: "Report given to patient" button, or the date it was given with an Undo. *@
+<form asp-controller="Receptionist" asp-action="SetReportCollected" asp-route-id="@Model.PatientMedicalRecordId" method="post">
+    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+    <input type="hidden" name="collected" value="@(Model.CollectedAt is null ? "true" : "false")" />
+    @if (Model.CollectedAt is DateTime collectedAt)
+    {
+        <span class="status-pill status-other">Given on @collectedAt.ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</span>
+        <button type="submit" class="btn btn-sm btn-link">Undo</button>
+    }
+    else
+    {
+        <button type="submit" class="btn btn-sm portal-primary">Report given to patient</button>
+    }
+</form>

@@ -1,0 +1,110 @@
+@model OPDManagementSystem.Models.ViewModels.AdminAppointmentsViewModel
+@* FEATURE 21: All appointments with filters, and cancel. *@
+@using OPDManagementSystem.Models
+@{
+    ViewData["Title"] = "Appointments";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+
+<partial name="_AdminNav" />
+
+@* FEATURE 21: "One day" shows one date; "All appointments" shows every date, newest first. *@
+<nav class="record-tabs" aria-label="Which appointments">
+    <a class="@(Model.AllDates ? "" : "active")" asp-action="Appointments" asp-route-departmentId="@Model.DepartmentId" asp-route-status="@Model.Status">One day</a>
+    <a class="@(Model.AllDates ? "active" : "")" asp-action="Appointments" asp-route-show="all" asp-route-departmentId="@Model.DepartmentId" asp-route-status="@Model.Status">All appointments</a>
+</nav>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">@(Model.AllDates ? (string.IsNullOrEmpty(Model.Search) ? "ALL DATES · NEWEST FIRST" : "SEARCH IN ALL DATES") : Model.Date!.Value.ToString("dd MMM yyyy"))</span>
+            <h2>@Model.Total @(Model.Total == 1 ? "appointment" : "appointments")</h2>
+        </div>
+        <form asp-action="Appointments" method="get" class="reception-search admin-filter">
+            @if (Model.AllDates)
+            {
+                <input type="hidden" name="show" value="all" />
+            }
+            else
+            {
+                <input type="date" name="date" value="@Model.Date?.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="Date" />
+            }
+            <select name="departmentId" class="form-select portal-input" aria-label="Department">
+                <option value="">All departments</option>
+                @foreach (var d in Model.Departments)
+                {
+                    <option value="@d.DepartmentId" selected="@(d.DepartmentId == Model.DepartmentId)">@d.Name</option>
+                }
+            </select>
+            <select name="status" class="form-select portal-input" aria-label="Status">
+                <option value="">All statuses</option>
+                @foreach (var s in OPDManagementSystem.Models.ViewModels.AdminAppointmentsViewModel.Statuses)
+                {
+                    <option value="@s" selected="@(s == Model.Status)">@s</option>
+                }
+            </select>
+            <input type="search" name="search" value="@Model.Search" class="form-control portal-input" placeholder="Patient name or phone" aria-label="Search patient" />
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No appointments found</h3><p>@(Model.AllDates ? "Try another department, status or search." : "Try another date, or open All appointments.")</p></div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Slot</th><th>Patient</th><th>Department / Doctor</th><th>Status</th><th>Bill</th><th>Action</th></tr></thead>
+                <tbody>
+                @foreach (var a in Model.Appointments)
+                {
+                    var canCancel = a.Status == AppointmentStatuses.Booked || a.Status == AppointmentStatuses.Approved;
+                    <tr>
+                        <td><strong>@a.Slot!.StartsAt.ToString("dd MMM yyyy, hh:mm tt")</strong><small class="d-block text-muted">#@a.AppointmentId · booked @DateTime.SpecifyKind(a.BookedAt, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM, hh:mm tt")</small></td>
+                        <td><strong>@a.Patient?.Name</strong><small class="d-block text-muted">@a.Patient?.Phone</small></td>
+                        <td><strong>@a.Slot.Doctor?.Department?.Name</strong><small class="d-block text-muted">@a.Slot.Doctor?.Name</small></td>
+                        <td><span class="reception-status admin-status-@a.Status.ToLowerInvariant()">@a.Status</span></td>
+                        <td>
+                            @(a.Bill is null ? (a.Status == AppointmentStatuses.Completed ? "Not paid" : "-") : a.Bill.Amount.ToString("N2") + " Tk")
+                            @* FEATURE 32: The 20% advance paid online. *@
+                            @if (a.Advance is { } advance)
+                            {
+                                <small class="d-block advance-line advance-@advance.Status.ToLowerInvariant()">Advance @advance.Amount.ToString("N0") Tk: @advance.Status</small>
+                            }
+                        </td>
+                        <td>
+                            @if (canCancel)
+                            {
+                                <form asp-action="Cancel" asp-route-id="@a.AppointmentId" method="post" onsubmit="return confirm('Cancel this appointment? The time will be free again.');">
+                                    <input type="hidden" name="returnUrl" value="@returnUrl" />
+                                    <button class="btn btn-sm btn-outline-danger" type="submit">Cancel</button>
+                                </form>
+                            }
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Pages > 1)
+        {
+            var from = (Model.Page - 1) * OPDManagementSystem.Models.ViewModels.AdminAppointmentsViewModel.PageSize + 1;
+            <nav class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-3" aria-label="Pages">
+                <span class="text-muted">Showing @from - @(from + Model.Appointments.Count - 1) of @Model.Total · page @Model.Page of @Model.Pages</span>
+                <div class="d-flex gap-2">
+                    @if (Model.Page > 1)
+                    {
+                        <a class="btn btn-outline-secondary" asp-action="Appointments" asp-route-show="@(Model.AllDates ? "all" : null)" asp-route-date="@Model.Date?.ToString("yyyy-MM-dd")" asp-route-departmentId="@Model.DepartmentId" asp-route-status="@Model.Status" asp-route-search="@Model.Search" asp-route-page="@(Model.Page - 1)">Previous</a>
+                    }
+                    @if (Model.Page < Model.Pages)
+                    {
+                        <a class="btn portal-primary" asp-action="Appointments" asp-route-show="@(Model.AllDates ? "all" : null)" asp-route-date="@Model.Date?.ToString("yyyy-MM-dd")" asp-route-departmentId="@Model.DepartmentId" asp-route-status="@Model.Status" asp-route-search="@Model.Search" asp-route-page="@(Model.Page + 1)">Next</a>
+                    }
+                </div>
+            </nav>
+        }
+    }
+</section>

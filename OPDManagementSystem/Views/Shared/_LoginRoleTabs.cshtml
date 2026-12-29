@@ -1,0 +1,9 @@
+@model string
+@* Switch between the two sign-in pages. Model is "doctor" on the doctor page, anything else on the patient/staff/admin page. *@
+@{
+    var isDoctor = string.Equals(Model, "doctor", StringComparison.OrdinalIgnoreCase);
+}
+<nav class="auth-role-tabs" aria-label="Choose how to sign in">
+    <a asp-area="Identity" asp-page="/Account/Login" class="@(isDoctor ? "" : "active")" aria-current="@(isDoctor ? null : "page")">Patient / Staff / Admin</a>
+    <a asp-area="" asp-controller="Doctor" asp-action="Login" class="@(isDoctor ? "active" : "")" aria-current="@(isDoctor ? "page" : null)">Doctor</a>
+</nav>

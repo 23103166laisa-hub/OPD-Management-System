@@ -1,0 +1,107 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistDashboardViewModel
+@{
+    ViewData["Title"] = "Reception desk";
+    var isToday = Model.SelectedDate == DateOnly.FromDateTime(DateTime.Today);
+}
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="reception-hero">
+    <div>
+        <span class="portal-eyebrow">COMFORT OPD</span>
+        <h1>Reception desk</h1>
+    </div>
+    <div class="reception-actions">
+        <a class="btn portal-primary" asp-action="BookWalkIn">+ Walk-in booking</a>
+        @* FEATURE 38 *@
+        <a class="btn btn-outline-secondary" asp-action="LabReports">Lab reports</a>
+        <a class="btn btn-outline-secondary" asp-action="Availability">Check availability</a>
+    </div>
+</section>
+
+<section class="reception-summary" aria-label="Appointment summary">
+    <article><strong>@Model.Appointments.Count</strong><span>@(isToday ? "appointments today" : "appointments on " + Model.SelectedDate.ToString("dd MMM"))</span></article>
+    <article><strong>@Model.PendingApprovalCount</strong><span>waiting for approval</span></article>
+    <article><strong>@Model.ApprovedCount</strong><span>approved visits</span></article>
+    @* FEATURE 33: Count of later appointments. *@
+    <article><strong>@Model.UpcomingTotal</strong><span><a href="#upcoming" class="text-reset">upcoming appointments</a></span></article>
+</section>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">APPOINTMENT REGISTER</span>
+            <h2>@(isToday ? "Today's appointments" : "Appointments on " + Model.SelectedDate.ToString("dd MMM yyyy"))</h2>
+        </div>
+        <form asp-action="Index" method="get" class="reception-search">
+            <input type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="Appointment date" />
+            <input type="search" name="search" value="@Model.SearchTerm" class="form-control portal-input" placeholder="Patient name or phone" aria-label="Search patient" />
+            <button class="btn portal-primary" type="submit">Search</button>
+        </form>
+    </div>
+
+    @if (Model.Appointments.Count == 0)
+    {
+        <div class="portal-empty reception-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>No appointments found</h3>
+            <p>Try another date or search term, or make a walk-in booking. Later bookings are listed under Upcoming appointments.</p>
+            <a class="btn portal-primary" asp-action="BookWalkIn">Book a walk-in patient</a>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Time</th><th>Patient</th><th>Department / Doctor</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var appointment in Model.Appointments)
+                {
+                    <partial name="_DeskAppointmentRow" model="appointment" />
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@* FEATURE 33: Upcoming appointments - Booked/Approved visits on later dates (next days, next month). The search above filters this list too. *@
+<section class="reception-panel mt-4" id="upcoming">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">FROM @Model.UpcomingFrom.ToString("dd MMM yyyy").ToUpperInvariant()</span>
+            <h2>Upcoming appointments</h2>
+            <p class="text-muted mb-0">
+                Booked and approved visits on later dates@(string.IsNullOrEmpty(Model.SearchTerm) ? "" : $" for \"{Model.SearchTerm}\"").
+                @if (Model.UpcomingTotal > Model.UpcomingAppointments.Count)
+                {
+                    <text>Showing the first @Model.UpcomingAppointments.Count of @Model.UpcomingTotal; search a name or phone to find others.</text>
+                }
+            </p>
+        </div>
+    </div>
+
+    @if (Model.UpcomingAppointments.Count == 0)
+    {
+        <div class="portal-empty reception-empty">
+            <span class="empty-calendar">▣</span>
+            <h3>No upcoming appointments</h3>
+            <p>@(string.IsNullOrEmpty(Model.SearchTerm) ? "Nothing is booked on later dates yet." : "No later booking matches this search.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Date and time</th><th>Patient</th><th>Department / Doctor</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody>
+                @foreach (var appointment in Model.UpcomingAppointments)
+                {
+                    <partial name="_DeskAppointmentRow" model="appointment" view-data='new ViewDataDictionary(ViewData) { ["ShowDate"] = true }' />
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

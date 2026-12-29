@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1560" height="1490" viewBox="0 0 1560 1490">
+<defs>
+  <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#31475b"/></marker>
+  <style>
+    text{font-family:Arial,Helvetica,sans-serif;fill:#26384a}
+    .lane{fill:#fbfdff;stroke:#b7c7d6;stroke-width:2}
+    .lanehead{fill:#e8f2f8;stroke:#b7c7d6;stroke-width:2}
+    .action{fill:#fff;stroke:#315a75;stroke-width:2.3}
+    .edge{fill:none;stroke:#31475b;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow)}
+    .fork{fill:#172b3d}
+    .note{font-size:17px;fill:#526a7e;font-style:italic}
+    .guard{font-size:18px;font-weight:bold;fill:#9a5416}
+  </style>
+</defs>
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="40" y="48" font-size="31" font-weight="700">Receptionist Check-in and Token</text>
+<text x="40" y="78" font-size="17" fill="#64798b">Swimlane activity diagram • verify the visit, issue a token, and guide the patient to the doctor</text>
+<rect class="lane" x="20" y="155" width="375" height="1300"/>
+<rect class="lanehead" x="20" y="155" width="375" height="58"/>
+<text x="207.5" y="192" font-size="21" font-weight="700" text-anchor="middle">Patient</text>
+<rect class="lane" x="395" y="155" width="375" height="1300"/>
+<rect class="lanehead" x="395" y="155" width="375" height="58"/>
+<text x="582.5" y="192" font-size="21" font-weight="700" text-anchor="middle">Receptionist</text>
+<rect class="lane" x="770" y="155" width="375" height="1300"/>
+<rect class="lanehead" x="770" y="155" width="375" height="58"/>
+<text x="957.5" y="192" font-size="21" font-weight="700" text-anchor="middle">OPD System</text>
+<rect class="lane" x="1145" y="155" width="395" height="1300"/>
+<rect class="lanehead" x="1145" y="155" width="395" height="58"/>
+<text x="1342.5" y="192" font-size="21" font-weight="700" text-anchor="middle">Appointment Database</text>
+<circle cx="207" cy="195" r="13" fill="#172b3d"/>
+<rect class="action" x="62" y="243" width="290" height="74" rx="17"/>
+<text x="207" y="275.12" font-size="18" text-anchor="middle">Arrive and show appointment</text>
+<text x="207" y="297.12" font-size="18" text-anchor="middle">details</text>
+<rect class="action" x="437" y="348" width="290" height="74" rx="17"/>
+<text x="582" y="380.12" font-size="18" text-anchor="middle">Search for the patient</text>
+<text x="582" y="402.12" font-size="18" text-anchor="middle">appointment</text>
+<rect class="action" x="812" y="453" width="290" height="74" rx="17"/>
+<text x="957" y="485.12" font-size="18" text-anchor="middle">Verify patient, date,</text>
+<text x="957" y="507.12" font-size="18" text-anchor="middle">and booking status</text>
+<rect class="action" x="1197" y="553" width="290" height="74" rx="17"/>
+<text x="1342" y="596.12" font-size="18" text-anchor="middle">Load appointment details</text>
+<polygon points="957,650 1040,700 957,750 874,700" fill="#fff8e9" stroke="#a86b24" stroke-width="2.4"/>
+<text x="957" y="695.5" font-size="16" font-weight="700" text-anchor="middle">Appointment valid</text>
+<text x="957" y="714.5" font-size="16" font-weight="700" text-anchor="middle">for check-in?</text>
+<text x="850" y="675" font-size="17" fill="#9a5416" text-anchor="middle">[No]</text>
+<text x="1068" y="760" font-size="17" fill="#9a5416" text-anchor="middle">[Yes]</text>
+<rect class="action" x="437" y="728" width="290" height="74" rx="17"/>
+<text x="582" y="760.12" font-size="18" text-anchor="middle">Tell patient the appointment</text>
+<text x="582" y="782.12" font-size="18" text-anchor="middle">cannot be checked in</text>
+<circle cx="582" cy="855" r="15" fill="#fff" stroke="#172b3d" stroke-width="3"/><circle cx="582" cy="855" r="9" fill="#172b3d"/>
+<rect class="action" x="812" y="778" width="290" height="74" rx="17"/>
+<text x="957" y="821.12" font-size="18" text-anchor="middle">Assign next token number</text>
+<rect class="fork" x="830" y="913" width="670" height="14" rx="2"/>
+<text class="note" x="1510" y="926">FORK</text>
+<rect class="action" x="784.5" y="968" width="345" height="84" rx="17"/>
+<text x="957" y="1005.28" font-size="17" text-anchor="middle">Prepare token with patient,</text>
+<text x="957" y="1026.28" font-size="17" text-anchor="middle">department, doctor, and time</text>
+<rect class="action" x="1177" y="968" width="330" height="84" rx="17"/>
+<text x="1342" y="1005.12" font-size="18" text-anchor="middle">Save Checked-in status</text>
+<text x="1342" y="1027.12" font-size="18" text-anchor="middle">and token number</text>
+<rect class="fork" x="830" y="1113" width="670" height="14" rx="2"/>
+<text class="note" x="1510" y="1126">JOIN</text>
+<rect class="action" x="424.5" y="1164" width="315" height="82" rx="17"/>
+<text x="582" y="1200.12" font-size="18" text-anchor="middle">Print token and give it</text>
+<text x="582" y="1222.12" font-size="18" text-anchor="middle">to the patient</text>
+<rect class="action" x="62" y="1268" width="290" height="74" rx="17"/>
+<text x="207" y="1300.12" font-size="18" text-anchor="middle">Take token to the</text>
+<text x="207" y="1322.12" font-size="18" text-anchor="middle">assigned doctor</text>
+<circle cx="207" cy="1410" r="15" fill="#fff" stroke="#172b3d" stroke-width="3"/><circle cx="207" cy="1410" r="9" fill="#172b3d"/>
+<polyline class="edge" points="207,208 207,241"/>
+<polyline class="edge" points="352,280 437,280 437,385"/>
+<polyline class="edge" points="727,385 812,385 812,490"/>
+<polyline class="edge" points="1102,490 1197,490 1197,590"/>
+<polyline class="edge" points="1197,590 1102,590 1102,700 1040,700"/>
+<polyline class="edge" points="874,700 727,700 727,728"/>
+<text class="guard" x="850" y="685" text-anchor="middle">[No]</text>
+<polyline class="edge" points="957,750 957,778"/>
+<text class="guard" x="1030" y="764" text-anchor="middle">[Yes]</text>
+<polyline class="edge" points="582,802 582,840"/>
+<polyline class="edge" points="957,852 957,920"/>
+<polyline class="edge" points="957,927 957,968"/>
+<polyline class="edge" points="1342,927 1342,968"/>
+<polyline class="edge" points="957,1052 957,1120"/>
+<polyline class="edge" points="1342,1052 1342,1120"/>
+<polyline class="edge" points="1165,1120 582,1120 582,1164"/>
+<polyline class="edge" points="425,1205 352,1205 352,1268"/>
+<polyline class="edge" points="207,1342 207,1395"/>
+<text x="925" y="910" font-size="16" fill="#526a7e" text-anchor="middle">Concurrent tasks</text>
+</svg>

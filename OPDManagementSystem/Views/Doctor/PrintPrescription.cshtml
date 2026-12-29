@@ -1,0 +1,66 @@
+@model OPDManagementSystem.Models.ViewModels.DoctorPrescriptionPrintViewModel
+@{
+    ViewData["Title"] = "Prescription";
+}
+
+<style>
+    .prescription-paper { max-width: 850px; margin: 1.5rem auto; padding: 3rem; background: #fff; border: 1px solid #d8e0e8; border-radius: 1rem; }
+    .prescription-rule { border: 0; border-top: 2px solid #ec6b20; opacity: 1; }
+    .prescription-text { white-space: pre-line; min-height: 5rem; }
+    @@media print {
+        .app-navbar, .patient-bottom-nav, .no-print, footer { display: none !important; }
+        .app-main { width: 100% !important; max-width: none !important; margin: 0 !important; padding: 0 !important; }
+        .prescription-paper { max-width: none; margin: 0; padding: 1.5rem; border: 0; border-radius: 0; box-shadow: none !important; }
+        body, .app-body { background: #fff !important; }
+    }
+</style>
+
+<div class="d-flex justify-content-end gap-2 no-print">
+    <button type="button" class="btn portal-primary" onclick="window.print()">Print prescription</button>
+    @* FEATURE 37: A patient also sees this page when the prescription has Bangla text. *@
+    @if (User.IsInRole("Patient"))
+    {
+        <a class="btn btn-outline-secondary" asp-controller="Patient" asp-action="Records">Back to prescriptions</a>
+    }
+    else
+    {
+        <a class="btn btn-outline-secondary" asp-controller="Doctor" asp-action="Details" asp-route-id="@Model.Appointment.AppointmentId">Back to patient</a>
+    }
+</div>
+
+<article class="prescription-paper shadow-sm">
+    <header class="text-center">
+        <h1 class="h2 mb-1">Comfort Hospital &amp; Diagnostic Centre</h1>
+        <p class="text-muted mb-2">Outpatient Department · Prescription</p>
+        <hr class="prescription-rule" />
+    </header>
+
+    <div class="row g-3 my-3">
+        <div class="col-sm-7"><strong>Patient:</strong> @Model.Appointment.Patient?.Name</div>
+        <div class="col-sm-5"><strong>Phone:</strong> @Model.Appointment.Patient?.Phone</div>
+        <div class="col-sm-7"><strong>Doctor:</strong> @Model.Doctor.Name · @Model.Doctor.Specialty</div>
+        <div class="col-sm-5"><strong>Department:</strong> @Model.Doctor.Department?.Name</div>
+        <div class="col-sm-7"><strong>Visit date:</strong> @Model.Appointment.Slot!.StartsAt.ToString("dd MMM yyyy")</div>
+        <div class="col-sm-5"><strong>Appointment:</strong> #@Model.Appointment.AppointmentId</div>
+    </div>
+
+    <hr />
+    <section class="mb-4"><h2 class="h5">Diagnosis</h2><p class="prescription-text">@Model.Consultation.Diagnosis</p></section>
+    @if (!string.IsNullOrWhiteSpace(Model.Consultation.Prescription))
+    {
+        <section class="mb-4"><h2 class="h5">Medicines and instructions</h2><p class="prescription-text">@Model.Consultation.Prescription</p></section>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Consultation.TestsAdvised))
+    {
+        <section class="mb-4"><h2 class="h5">Tests advised</h2><p class="prescription-text">@Model.Consultation.TestsAdvised</p></section>
+    }
+    @if (!string.IsNullOrWhiteSpace(Model.Consultation.FollowUpInstructions))
+    {
+        <section class="mb-5"><h2 class="h5">Follow-up / advice</h2><p class="prescription-text">@Model.Consultation.FollowUpInstructions</p></section>
+    }
+
+    <div class="row mt-5 pt-4">
+        <div class="col-6"><span>Patient signature</span><hr /></div>
+        <div class="col-6 text-end"><span>Doctor signature</span><hr /><strong>@Model.Doctor.Name</strong></div>
+    </div>
+</article>

@@ -1,0 +1,65 @@
+@model OPDManagementSystem.Models.ViewModels.DoctorRegistrationViewModel
+@{
+    ViewData["Title"] = "Create doctor account";
+    Layout = "/Views/Shared/_AuthLayout.cshtml";
+}
+
+<div class="auth-heading">
+    <span class="portal-eyebrow">DOCTOR PORTAL</span>
+    <h1>Create doctor account</h1>
+    <p>Create a separate login for each doctor in the appointment list. Select the matching doctor profile, then choose that doctor's email and password.</p>
+</div>
+
+<div class="alert alert-info" role="note">The names in the appointment list are doctor profiles, not ready-made login accounts. A profile can be registered once and then used at Doctor sign in. This setup page is enabled for the local development project.</div>
+
+<form asp-action="Register" method="post" class="auth-form">
+    <div asp-validation-summary="All" class="auth-validation" role="alert"></div>
+
+    @if (Model.AvailableDoctors.Count == 0)
+    {
+        <div class="alert alert-warning">There are no active doctor profiles left to link. Each listed profile may be linked to only one login account.</div>
+    }
+    else
+    {
+        <div class="auth-field">
+            <label asp-for="DoctorId">Doctor profile</label>
+            <select asp-for="DoctorId" class="form-select auth-input">
+                <option value="">Select your doctor profile</option>
+                @foreach (var doctor in Model.AvailableDoctors)
+                {
+                    <option value="@doctor.DoctorId">@doctor.Name — @doctor.Specialty (@doctor.Department?.Name)</option>
+                }
+            </select>
+            <span asp-validation-for="DoctorId" class="field-error"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Email">Email address</label>
+            <input asp-for="Email" class="form-control auth-input" autocomplete="email" placeholder="doctor@example.com" />
+            <span asp-validation-for="Email" class="field-error"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="Password">Password</label>
+            <input asp-for="Password" class="form-control auth-input" autocomplete="new-password" placeholder="At least 6 characters" />
+            <span asp-validation-for="Password" class="field-error"></span>
+        </div>
+
+        <div class="auth-field">
+            <label asp-for="ConfirmPassword">Confirm password</label>
+            <input asp-for="ConfirmPassword" class="form-control auth-input" autocomplete="new-password" placeholder="Enter the password again" />
+            <span asp-validation-for="ConfirmPassword" class="field-error"></span>
+        </div>
+
+        <button type="submit" class="btn auth-submit">Create doctor account</button>
+    }
+
+    <div class="auth-switch">
+        <span>Already have a doctor account?</span>
+        <a asp-action="Login">Sign in</a>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

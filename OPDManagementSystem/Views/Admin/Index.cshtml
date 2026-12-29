@@ -1,0 +1,50 @@
+@model OPDManagementSystem.Models.ViewModels.AdminDashboardViewModel
+@* FEATURE 20: Admin dashboard - today's patients, slots, money and staff numbers. *@
+@{
+    ViewData["Title"] = "Admin dashboard";
+}
+
+<partial name="_AdminNav" />
+
+<h2 class="admin-section-title">Today · @Model.Today.ToString("dddd, dd MMM yyyy")</h2>
+<section class="admin-stats" aria-label="Today">
+    <a asp-action="Appointments" class="admin-stat"><strong>@Model.TodayTotal</strong><span>patients have appointments today</span></a>
+    <a asp-action="Appointments" asp-route-status="Booked" class="admin-stat"><strong>@Model.TodayBooked</strong><span>waiting for reception approval</span></a>
+    <a asp-action="Appointments" asp-route-status="Approved" class="admin-stat"><strong>@Model.TodayApproved</strong><span>approved, waiting for doctor</span></a>
+    <a asp-action="Appointments" asp-route-status="Completed" class="admin-stat"><strong>@Model.TodayCompleted</strong><span>consultations completed</span></a>
+    <a asp-action="Appointments" asp-route-status="Cancelled" class="admin-stat"><strong>@Model.TodayCancelled</strong><span>cancelled</span></a>
+    <a asp-action="Slots" class="admin-stat"><strong>@Model.TodaySlotsBooked / @Model.TodaySlots</strong><span>slots booked today</span></a>
+    <a asp-action="DailyLimits" class="admin-stat"><strong>@Model.TodayDailyLimitTotal</strong><span>patients allowed per day (all doctors)</span></a>
+    <a asp-action="Collections" class="admin-stat"><strong>@Model.TodayCollection.ToString("N2") Tk</strong><span>received today (@Model.TodayBills bills)</span></a>
+    <div class="admin-stat"><strong>@Model.WaitingForPayment</strong><span>completed visits not paid yet</span></div>
+</section>
+
+<h2 class="admin-section-title">Hospital</h2>
+<section class="admin-stats" aria-label="Hospital">
+    <a asp-action="Patients" class="admin-stat"><strong>@Model.PatientCount</strong><span>patients</span></a>
+    <a asp-action="Doctors" class="admin-stat"><strong>@Model.ActiveDoctorCount / @Model.DoctorCount</strong><span>doctors active</span></a>
+    <a asp-action="Staff" asp-route-role="Receptionist" class="admin-stat"><strong>@Model.ReceptionistCount</strong><span>receptionists</span></a>
+    <a asp-action="Staff" asp-route-role="BillingStaff" class="admin-stat"><strong>@Model.BillingStaffCount</strong><span>billing staff</span></a>
+</section>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div><span class="portal-eyebrow">TODAY</span><h2>Patients by department</h2></div>
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle reception-table">
+            <thead><tr><th>Department</th><th>Active doctors</th><th>Appointments today</th><th>Completed</th></tr></thead>
+            <tbody>
+            @foreach (var row in Model.Departments)
+            {
+                <tr>
+                    <td><strong>@row.Name</strong></td>
+                    <td>@row.ActiveDoctors</td>
+                    <td>@row.Appointments</td>
+                    <td>@row.Completed</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</section>

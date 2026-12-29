@@ -1,0 +1,107 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistLabReportsViewModel
+@{
+    ViewData["Title"] = "Lab reports";
+}
+@* FEATURE 38: Reception uploads lab reports and gives the printed copy to the patient. *@
+
+<div class="portal-page-heading portal-heading-row">
+    <div>
+        <span class="portal-eyebrow">RECEPTION DESK</span>
+        <h1>Lab reports</h1>
+        <p>Find the patient, print the report and mark it when the patient has collected it.</p>
+    </div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to desk</a>
+</div>
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<nav class="record-tabs" aria-label="Report status">
+    <a class="@(Model.Status == "ready" ? "active" : "")" asp-action="LabReports" asp-route-status="ready" asp-route-search="@Model.SearchTerm">Ready to collect (@Model.ReadyCount)</a>
+    <a class="@(Model.Status == "collected" ? "active" : "")" asp-action="LabReports" asp-route-status="collected" asp-route-search="@Model.SearchTerm">Collected</a>
+    <a class="@(Model.Status == "all" ? "active" : "")" asp-action="LabReports" asp-route-status="all" asp-route-search="@Model.SearchTerm">All</a>
+</nav>
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">PRINTED REPORTS</span>
+            <h2>@(Model.Status switch { "collected" => "Collected reports", "all" => "All lab reports", _ => "Ready to collect" })</h2>
+            @if (Model.Total > Model.Reports.Count)
+            {
+                <p class="text-muted mb-0">Showing the newest @Model.Reports.Count of @Model.Total; search to find others.</p>
+            }
+        </div>
+        <form asp-action="LabReports" method="get" class="reception-search">
+            <input type="hidden" name="status" value="@Model.Status" />
+            <input type="search" name="search" value="@Model.SearchTerm" class="form-control portal-input" placeholder="Patient name, phone or test" aria-label="Search lab reports" />
+            <button class="btn portal-primary" type="submit">Search</button>
+        </form>
+    </div>
+
+    @if (Model.Reports.Count == 0)
+    {
+        <div class="portal-empty reception-empty">
+            <span class="empty-calendar">▤</span>
+            <h3>No lab reports here</h3>
+            <p>@(string.IsNullOrEmpty(Model.SearchTerm) ? "To add a report, search the patient's name or phone above, then choose Upload report." : "No report in this list matches the search.")</p>
+        </div>
+    }
+    else
+    {
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Added</th><th>Patient</th><th>Test</th><th>Report</th><th>Collection</th></tr></thead>
+                <tbody>
+                @foreach (var report in Model.Reports)
+                {
+                    <tr>
+                        <td>@report.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</td>
+                        <td><a asp-action="PatientProfile" asp-route-id="@report.PatientId">@report.Patient?.Name</a><br /><small class="text-muted">@report.Patient?.Phone</small></td>
+                        <td>@report.Title</td>
+                        <td>
+                            @if (report.ReportFileName is not null)
+                            {
+                                <a class="btn btn-sm btn-outline-primary" asp-controller="MedicalRecordFiles" asp-action="Report"
+                                   asp-route-id="@report.PatientMedicalRecordId" target="_blank" rel="noopener">View / print PDF</a>
+                            }
+                        </td>
+                        <td><partial name="_ReportCollection" model="report" /></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@if (!string.IsNullOrEmpty(Model.SearchTerm))
+{
+    <section class="reception-panel mt-4">
+        <div class="reception-panel-heading">
+            <div><span class="portal-eyebrow">NEW REPORT</span><h2>Upload a report for a patient</h2></div>
+        </div>
+        @if (Model.Patients.Count == 0)
+        {
+            <p class="text-muted mb-0 p-3">No patient has this name or phone number.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table align-middle reception-table">
+                    <thead><tr><th>Patient</th><th>Phone</th><th></th></tr></thead>
+                    <tbody>
+                    @foreach (var person in Model.Patients)
+                    {
+                        <tr>
+                            <td>@person.Name</td>
+                            <td>@person.Phone</td>
+                            <td><a class="btn btn-sm portal-primary" asp-action="PatientProfile" asp-route-id="@person.PatientId" asp-fragment="records">Upload report</a></td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

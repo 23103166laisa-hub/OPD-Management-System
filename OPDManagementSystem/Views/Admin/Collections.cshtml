@@ -1,0 +1,99 @@
+@model OPDManagementSystem.Models.ViewModels.AdminCollectionsViewModel
+@* FEATURE 27: Money received between two dates. *@
+@* FEATURE 32: Includes the verified 20% advances, also of patients who cancelled or did not come. *@
+@{
+    ViewData["Title"] = "Collections";
+}
+
+<partial name="_AdminNav" />
+
+<section class="reception-panel">
+    <div class="reception-panel-heading">
+        <div>
+            <span class="portal-eyebrow">@Model.From.ToString("dd MMM yyyy") – @Model.To.ToString("dd MMM yyyy")</span>
+            <h2>Total received: @Model.Total.ToString("N2") Tk</h2>
+            <p class="text-muted mb-0">Bills: @Model.BillTotal.ToString("N2") Tk (@Model.Bills.Count) · Online advances: @Model.AdvanceTotal.ToString("N2") Tk (@Model.Advances.Count)</p>
+        </div>
+        <form asp-action="Collections" method="get" class="reception-search admin-filter">
+            <input type="date" name="from" value="@Model.From.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="From date" />
+            <input type="date" name="to" value="@Model.To.ToString("yyyy-MM-dd")" class="form-control portal-input" aria-label="To date" />
+            <button class="btn portal-primary" type="submit">Show</button>
+        </form>
+    </div>
+
+    @if (Model.Bills.Count == 0 && Model.Advances.Count == 0)
+    {
+        <div class="portal-empty reception-empty"><h3>No money received in these dates</h3></div>
+    }
+    else
+    {
+        <h3 class="admin-department-title">By doctor</h3>
+        <div class="table-responsive">
+            <table class="table align-middle reception-table">
+                <thead><tr><th>Doctor</th><th>Department</th><th>Bills</th><th>Advances</th><th>Advance kept (cancelled / did not come)</th><th>Total</th></tr></thead>
+                <tbody>
+                @foreach (var row in Model.ByDoctor)
+                {
+                    <tr>
+                        <td><strong>@row.Doctor</strong></td>
+                        <td>@row.Department</td>
+                        <td>@row.BillAmount.ToString("N2") Tk <small class="d-block text-muted">@row.Bills bills</small></td>
+                        <td>@row.AdvanceAmount.ToString("N2") Tk <small class="d-block text-muted">@row.Advances advances</small></td>
+                        <td>@row.KeptAdvanceAmount.ToString("N2") Tk <small class="d-block text-muted">@row.KeptAdvances patients</small></td>
+                        <td><strong>@row.Amount.ToString("N2") Tk</strong></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        @if (Model.Advances.Count > 0)
+        {
+            <h3 class="admin-department-title">Online advances (@OPDManagementSystem.Data.AdvancePolicy.Percent%)</h3>
+            <div class="table-responsive">
+                <table class="table align-middle reception-table">
+                    <thead><tr><th>Verified at</th><th>Patient</th><th>Doctor</th><th>Paid with</th><th>Visit</th><th>Amount</th></tr></thead>
+                    <tbody>
+                    @foreach (var advance in Model.Advances)
+                    {
+                        var visit = advance.Appointment!;
+                        var kept = OPDManagementSystem.Models.ViewModels.AdminCollectionsViewModel.IsKeptAdvance(advance);
+                        var keptText = visit.Status == OPDManagementSystem.Models.AppointmentStatuses.Cancelled ? "Cancelled - kept by doctor" : "Did not come - kept by doctor";
+                        <tr>
+                            <td>@DateTime.SpecifyKind(advance.CheckedAt!.Value, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")<small class="d-block text-muted">by @advance.CheckedBy</small></td>
+                            <td><strong>@visit.Patient?.Name</strong><small class="d-block text-muted">@visit.Patient?.Phone</small></td>
+                            <td>@visit.Slot?.Doctor?.Name</td>
+                            <td>@advance.Method<small class="d-block text-muted">TrxID @advance.TransactionId</small></td>
+                            <td>@visit.Slot?.StartsAt.ToString("dd MMM, hh:mm tt")<small class="d-block @(kept ? "text-danger" : "text-muted")">@(kept ? keptText : visit.Status)</small></td>
+                            <td>@advance.Amount.ToString("N2") Tk</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+
+        @if (Model.Bills.Count > 0)
+        {
+            <h3 class="admin-department-title">All bills</h3>
+            <div class="table-responsive">
+                <table class="table align-middle reception-table">
+                    <thead><tr><th>Bill</th><th>Paid at</th><th>Patient</th><th>Doctor</th><th>Received by</th><th>Amount</th></tr></thead>
+                    <tbody>
+                    @foreach (var bill in Model.Bills)
+                    {
+                        <tr>
+                            <td>#@bill.BillId</td>
+                            <td>@DateTime.SpecifyKind(bill.PaidAt, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</td>
+                            <td><strong>@bill.Appointment?.Patient?.Name</strong><small class="d-block text-muted">@bill.Appointment?.Patient?.Phone</small></td>
+                            <td>@bill.Appointment?.Slot?.Doctor?.Name</td>
+                            <td>@bill.CollectedBy</td>
+                            <td>@bill.Amount.ToString("N2") Tk</td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+    }
+</section>

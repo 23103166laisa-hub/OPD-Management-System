@@ -1,0 +1,52 @@
+@model OPDManagementSystem.Models.Appointment
+@* One appointment row on the reception desk. ViewData["ShowDate"] = true adds the date (FEATURE 33 upcoming list). *@
+@{
+    var appointment = Model;
+    var showDate = ViewData["ShowDate"] as bool? == true;
+    // FEATURE 31: An online booking with an unchecked advance is approved from its details page.
+    var advancePending = appointment.Advance?.Status == OPDManagementSystem.Models.AdvanceStatuses.Pending;
+    var waitingForApproval = appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked && !advancePending;
+}
+<tr>
+    <td>
+        @if (showDate)
+        {
+            <strong>@appointment.Slot!.StartsAt.ToString("dd MMM yyyy")</strong>
+            <small class="d-block text-muted">@appointment.Slot.StartsAt.ToString("dddd · hh:mm tt") · #@appointment.AppointmentId</small>
+        }
+        else
+        {
+            <strong>@appointment.Slot!.StartsAt.ToString("hh:mm tt")</strong>
+            <small class="d-block text-muted">#@appointment.AppointmentId</small>
+        }
+    </td>
+    <td><strong>@appointment.Patient?.Name</strong><small class="d-block text-muted">@appointment.Patient?.Phone</small></td>
+    <td><strong>@appointment.Slot.Doctor?.Department?.Name</strong><small class="d-block text-muted">@appointment.Slot.Doctor?.Name</small></td>
+    <td>
+        <span class="reception-status">@appointment.Status</span>
+        @if (appointment.Advance is { } advance)
+        {
+            <small class="d-block advance-line advance-@advance.Status.ToLowerInvariant()">Advance @advance.Amount.ToString("N0") Tk: @advance.Status</small>
+        }
+    </td>
+    <td>
+        <div class="reception-row-actions">
+            <a class="btn btn-sm btn-outline-primary" asp-action="AppointmentDetails" asp-route-id="@appointment.AppointmentId">Open</a>
+            <a class="btn btn-sm btn-outline-secondary" asp-action="PatientProfile" asp-route-id="@appointment.PatientId">Profile</a>
+            @if (waitingForApproval)
+            {
+                <form asp-action="Approve" asp-route-id="@appointment.AppointmentId" method="post">
+                    <button class="btn btn-sm portal-primary" type="submit">Approve</button>
+                </form>
+            }
+            else if (advancePending && appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked)
+            {
+                @* FEATURE 35: Online booking - one click approves and also marks the 20% advance verified. *@
+                <form asp-action="VerifyAndApprove" asp-route-id="@appointment.AppointmentId" method="post">
+                    <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+                    <button class="btn btn-sm portal-primary" type="submit" title="Verify the advance and approve">Approve</button>
+                </form>
+            }
+        </div>
+    </td>
+</tr>

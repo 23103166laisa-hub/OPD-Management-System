@@ -1,0 +1,27 @@
+@* FEATURE 20-29, 39: Admin page tabs. Shows the page title and highlights the open page. *@
+@{
+    var action = ViewContext.RouteData.Values["action"]?.ToString();
+    var pages = new (string Action, string Text)[]
+    {
+        ("Index", "Dashboard"), ("Appointments", "Appointments"), ("Slots", "Slots"),
+        ("DailyLimits", "Daily limit"), ("Fees", "Doctor fees"), ("Doctors", "Doctors"), ("Staff", "Staff"),
+        ("Patients", "Patients"), ("Collections", "Collections"), ("Revenue", "Revenue report")
+    };
+}
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<section class="reception-hero">
+    <div>
+        <span class="portal-eyebrow">COMFORT OPD · ADMIN</span>
+        <h1>@ViewData["Title"]</h1>
+    </div>
+</section>
+
+<nav class="admin-tabs" aria-label="Admin pages">
+    @foreach (var tab in pages)
+    {
+        <a asp-controller="Admin" asp-action="@tab.Action" class="@(tab.Action == action ? "active" : "")" aria-current="@(tab.Action == action ? "page" : null)">@tab.Text</a>
+    }
+</nav>

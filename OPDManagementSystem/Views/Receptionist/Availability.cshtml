@@ -1,0 +1,38 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistAvailabilityViewModel
+@{
+    ViewData["Title"] = "Doctor availability";
+}
+<div class="portal-page-heading portal-heading-row">
+    <div><span class="portal-eyebrow">RECEPTION DESK</span><h1>Doctor availability</h1><p>Choose a date and doctor to see free and booked appointment times.</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index">Back to desk</a>
+</div>
+
+<section class="portal-form-card availability-filter-card">
+    <form asp-action="Availability" method="get" class="row g-3 align-items-end">
+        <div class="col-lg-3 col-md-6"><label class="form-label" for="availabilityDate">Date</label><input id="availabilityDate" class="form-control portal-input" type="date" name="date" value="@Model.SelectedDate.ToString("yyyy-MM-dd")" /></div>
+        <div class="col-lg-4 col-md-6"><label class="form-label" for="availabilityDepartment">Department</label><select id="availabilityDepartment" class="form-select portal-input" name="departmentId"><option value="">All departments</option>@foreach (var item in Model.Departments) { <option value="@item.DepartmentId" selected="@(item.DepartmentId == Model.DepartmentId)">@item.Name</option> }</select></div>
+        <div class="col-lg-4 col-md-6"><label class="form-label" for="availabilityDoctor">Doctor</label><select id="availabilityDoctor" class="form-select portal-input" name="doctorId"><option value="">All doctors</option>@foreach (var item in Model.Doctors) { <option value="@item.DoctorId" selected="@(item.DoctorId == Model.DoctorId)">@item.Name · @item.Specialty</option> }</select></div>
+        <div class="col-lg-1 col-md-6"><button class="btn portal-primary w-100" type="submit">Show</button></div>
+    </form>
+</section>
+
+<section class="reception-panel mt-4">
+    <div class="reception-panel-heading"><div><span class="portal-eyebrow">SCHEDULE</span><h2>Times on @Model.SelectedDate.ToString("dddd, dd MMMM yyyy")</h2></div><span class="availability-count">@Model.Slots.Count slots</span></div>
+    @if (Model.Slots.Count == 0)
+    {
+        <div class="portal-empty"><h3>No schedule found</h3><p>Try another date, department or doctor.</p></div>
+    }
+    else
+    {
+        <div class="availability-grid">
+            @foreach (var slot in Model.Slots)
+            {
+                <article class="availability-card @(slot.IsBooked ? "is-booked" : "is-free")">
+                    <div><strong>@slot.StartsAt.ToString("hh:mm tt")</strong><span>@slot.EndsAt.ToString("hh:mm tt")</span></div>
+                    <div><strong>@slot.Doctor?.Name</strong><span>@slot.Doctor?.Department?.Name</span></div>
+                    <span class="availability-state">@(slot.IsBooked ? "Booked" : "Available")</span>
+                </article>
+            }
+        </div>
+    }
+</section>

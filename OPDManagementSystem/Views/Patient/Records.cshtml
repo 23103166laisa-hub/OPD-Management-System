@@ -1,0 +1,104 @@
+@model OPDManagementSystem.Models.ViewModels.PatientRecordsViewModel
+@{
+    ViewData["Title"] = Model.Section switch { "reports" => "Lab reports", "medicines" => "My medicines", _ => "Prescriptions" };
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">PATIENT PORTAL</span>
+    <h1>@ViewData["Title"]</h1>
+    <p>View records that the hospital has added for you or your family.</p>
+</div>
+
+<nav class="record-tabs" aria-label="Medical records">
+    <a class="@(Model.Section == "prescriptions" ? "active" : "")" asp-action="Records" asp-route-section="prescriptions">Prescriptions</a>
+    <a class="@(Model.Section == "reports" ? "active" : "")" asp-action="Records" asp-route-section="reports">Lab reports</a>
+    <a class="@(Model.Section == "medicines" ? "active" : "")" asp-action="Records" asp-route-section="medicines">My medicines</a>
+</nav>
+
+<div class="record-search-row">
+    <input id="recordSearch" class="form-control portal-input" type="search" placeholder="@(Model.Section == "prescriptions" ? "Search by doctor, patient or medicine..." : "Search records by title or patient name...")" aria-label="Search records" />
+    <span class="record-filter-label">Family records included</span>
+</div>
+
+@if (Model.Records.Count == 0 && Model.Prescriptions.Count == 0)
+{
+    <div class="portal-empty records-empty">
+        <span class="empty-calendar">▤</span>
+        <h3>No @ViewData["Title"]?.ToString()?.ToLowerInvariant() found</h3>
+        <p>@(Model.Section == "reports"
+            ? "When reception adds your lab report, you can read it here and collect the printed copy from the reception desk."
+            : "When the hospital adds a record, it will appear here. You can still book and manage OPD appointments.")</p>
+        <a class="btn portal-primary" asp-controller="Appointments" asp-action="Index">View appointments</a>
+    </div>
+}
+else
+{
+    <div class="record-list" id="recordList">
+        @* FEATURE 37: One card for each visit. The medicines are read in the PDF; the search still finds them. *@
+        @foreach (var item in Model.Prescriptions)
+        {
+            <article class="record-card" data-title="Prescription for appointment #@item.AppointmentId" data-patient="@item.PatientName" data-type="@item.DoctorName @item.DepartmentName" data-summary="@item.Medicines @item.Tests">
+                <span class="record-symbol">Rx</span>
+                <div>
+                    <span class="portal-eyebrow">Prescription</span>
+                    <strong>@item.DoctorName · @item.DepartmentName</strong>
+                    <small>@item.PatientName · @item.VisitDate.ToString("dd MMM yyyy") · Appointment #@item.AppointmentId</small>
+                    <p>@item.Contents</p>
+                    <div class="d-flex flex-wrap gap-2 mt-2">
+                        <a class="btn btn-sm portal-primary" asp-controller="MedicalRecordFiles" asp-action="Prescription"
+                           asp-route-id="@item.AppointmentId" target="_blank" rel="noopener">View PDF</a>
+                        <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" asp-controller="MedicalRecordFiles" asp-action="Prescription"
+                           asp-route-id="@item.AppointmentId" asp-route-download="true">Download PDF</a>
+                    </div>
+                </div>
+            </article>
+        }
+        @foreach (var record in Model.Records)
+        {
+            <article class="record-card" data-title="@record.Title" data-patient="@record.Patient?.Name" data-type="@record.RecordType" data-summary="@record.Summary">
+                <span class="record-symbol">@(record.RecordType == OPDManagementSystem.Models.PatientRecordTypes.Prescription ? "Rx" : "▤")</span>
+                <div><span class="portal-eyebrow">@record.RecordType</span><strong>@record.Title</strong><small>@record.Patient?.Name · @record.CreatedAt.ToLocalTime().ToString("dd MMM yyyy")</small>
+                    @if (!string.IsNullOrWhiteSpace(record.Summary)) { <p>@record.Summary</p> }
+                    @if (record.ReportFileName is not null)
+                    {
+                        @* FEATURE 38: Tells the patient whether the printed report is waiting at the reception desk. *@
+                        <p>
+                            @if (record.CollectedAt is DateTime collectedAt)
+                            {
+                                <span class="status-pill status-other">Printed copy collected on @collectedAt.ToLocalTime().ToString("dd MMM yyyy")</span>
+                            }
+                            else
+                            {
+                                <span class="status-pill status-booked">Ready - collect the printed copy from reception</span>
+                            }
+                        </p>
+                        <div class="d-flex flex-wrap gap-2 mt-2">
+                            <a class="btn btn-sm portal-primary" asp-controller="MedicalRecordFiles" asp-action="Report"
+                               asp-route-id="@record.PatientMedicalRecordId" target="_blank" rel="noopener">View PDF</a>
+                            <a class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center" asp-controller="MedicalRecordFiles" asp-action="Report"
+                               asp-route-id="@record.PatientMedicalRecordId" asp-route-download="true">Download PDF</a>
+                        </div>
+                    }
+                </div>
+            </article>
+        }
+    </div>
+    <p class="portal-empty d-none" id="noSearchMatches">No records match that search.</p>
+}
+
+@section Scripts {
+    <script>
+        const search = document.getElementById('recordSearch');
+        search?.addEventListener('input', () => {
+            const query = search.value.trim().toLowerCase();
+            let visible = 0;
+            document.querySelectorAll('.record-card').forEach(card => {
+                const text = [card.dataset.title, card.dataset.patient, card.dataset.type, card.dataset.summary].join(' ').toLowerCase();
+                const match = text.includes(query);
+                card.classList.toggle('d-none', !match);
+                if (match) visible++;
+            });
+            document.getElementById('noSearchMatches')?.classList.toggle('d-none', visible > 0);
+        });
+    </script>
+}

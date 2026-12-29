@@ -1,0 +1,100 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistAppointmentDetailsViewModel
+@{
+    var appointment = Model.Appointment;
+    var canEdit = (appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked
+        || appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Approved)
+        && appointment.Slot!.StartsAt > DateTime.Now;
+    var advance = appointment.Advance;
+    // FEATURE 31: An online booking waits until its advance is verified.
+    var advancePending = advance?.Status == OPDManagementSystem.Models.AdvanceStatuses.Pending;
+    var canApprove = appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked && !advancePending;
+    ViewData["Title"] = "Appointment details";
+}
+
+@if (TempData["SuccessMessage"] is string success) { <div class="alert alert-success" role="status">@success</div> }
+@if (TempData["ErrorMessage"] is string error) { <div class="alert alert-warning" role="alert">@error</div> }
+
+<div class="portal-page-heading portal-heading-row">
+    <div><span class="portal-eyebrow">RECEPTION DESK · APPOINTMENT #@appointment.AppointmentId</span><h1>Appointment details</h1><p>Review the patient and visit information, then approve the appointment.</p></div>
+    <a class="btn btn-outline-secondary" asp-action="Index" asp-route-date="@DateOnly.FromDateTime(appointment.Slot!.StartsAt).ToString("yyyy-MM-dd")">Back to desk</a>
+</div>
+
+<div class="reception-detail-grid">
+    <section class="portal-form-card reception-detail-card">
+        <div class="reception-panel-heading"><h2>Patient profile</h2><a class="btn btn-sm btn-outline-primary" asp-action="PatientProfile" asp-route-id="@appointment.PatientId">Open profile</a></div>
+        <dl class="reception-detail-list">
+            <div><dt>Name</dt><dd>@appointment.Patient?.Name</dd></div>
+            <div><dt>Phone</dt><dd>@appointment.Patient?.Phone</dd></div>
+            <div><dt>Email</dt><dd>@(Model.PatientEmail ?? "No online account linked")</dd></div>
+            <div><dt>Patient type</dt><dd>@(appointment.Patient?.IdentityUserId is null ? "Walk-in / desk record" : "Online account")</dd></div>
+        </dl>
+    </section>
+
+    <section class="portal-form-card reception-detail-card">
+        <h2>Visit information</h2>
+        <dl class="reception-detail-list">
+            <div><dt>Department</dt><dd>@appointment.Slot?.Doctor?.Department?.Name</dd></div>
+            <div><dt>Doctor</dt><dd>@appointment.Slot?.Doctor?.Name</dd></div>
+            <div><dt>Date and time</dt><dd>@appointment.Slot?.StartsAt.ToString("dddd, dd MMM yyyy · hh:mm tt")</dd></div>
+            <div><dt>Status</dt><dd><span class="reception-status">@appointment.Status</span></dd></div>
+        </dl>
+        <div class="reception-detail-actions">
+            @if (advancePending && appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked)
+            {
+                @* FEATURE 35: Approve here also verifies the 20% advance. *@
+                <form asp-action="VerifyAndApprove" asp-route-id="@appointment.AppointmentId" method="post">
+                    <input type="hidden" name="returnUrl" value="@Url.Action("AppointmentDetails", new { id = appointment.AppointmentId })" />
+                    <button class="btn portal-primary" type="submit">Approve appointment</button>
+                </form>
+            }
+            @if (canApprove)
+            {
+                <form asp-action="Approve" asp-route-id="@appointment.AppointmentId" method="post">
+                    <button class="btn portal-primary" type="submit">Approve appointment</button>
+                </form>
+            }
+            else if (appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Approved)
+            {
+                <span class="status-pill status-booked">Approved · visible to doctor</span>
+            }
+            @if (canEdit)
+            {
+                <a class="btn btn-outline-primary" asp-action="Reschedule" asp-route-id="@appointment.AppointmentId">Change time</a>
+                <form asp-action="Cancel" asp-route-id="@appointment.AppointmentId" method="post" onsubmit="return confirm('Cancel this appointment and release its time?');">
+                    <button class="btn btn-outline-danger" type="submit">Cancel appointment</button>
+                </form>
+            }
+        </div>
+    </section>
+
+    @* FEATURE 31: The 20% advance the patient paid online. Reception checks the TrxID in the hospital's bKash/Nagad account. *@
+    <section class="portal-form-card reception-detail-card">
+        <h2>Advance payment (@OPDManagementSystem.Data.AdvancePolicy.Percent%)</h2>
+        @if (advance is null)
+        {
+            <p class="text-muted mb-0">No advance. This is a walk-in or desk booking; the full fee is paid at billing.</p>
+        }
+        else
+        {
+            <dl class="reception-detail-list">
+                <div><dt>Amount</dt><dd><strong>@advance.Amount.ToString("N0") Tk</strong> (fee @advance.ConsultationFee.ToString("N0") Tk)</dd></div>
+                <div><dt>Paid with</dt><dd>@advance.Method from @advance.SenderNumber</dd></div>
+                <div><dt>Transaction ID</dt><dd><code>@advance.TransactionId</code></dd></div>
+                <div><dt>Sent on</dt><dd>@DateTime.SpecifyKind(advance.SubmittedAt, DateTimeKind.Utc).ToLocalTime().ToString("dd MMM yyyy, hh:mm tt")</dd></div>
+                <div><dt>Status</dt><dd><span class="advance-line advance-@advance.Status.ToLowerInvariant()">@advance.Status</span>@(advance.CheckedBy is null ? "" : $" · by {advance.CheckedBy}")</dd></div>
+            </dl>
+            @if (advancePending && appointment.Status == OPDManagementSystem.Models.AppointmentStatuses.Booked)
+            {
+                <p class="text-muted">Find this TrxID and amount in the hospital's @advance.Method account. If it is there, verify it. If not, reject it: the appointment is cancelled and its time is freed.</p>
+                <div class="reception-detail-actions">
+                    <form asp-action="VerifyAdvance" asp-route-id="@appointment.AppointmentId" method="post">
+                        <button class="btn portal-primary" type="submit">Advance received - verify</button>
+                    </form>
+                    <form asp-action="RejectAdvance" asp-route-id="@appointment.AppointmentId" method="post" onsubmit="return confirm('No such payment? This cancels the appointment and frees its time.');">
+                        <button class="btn btn-outline-danger" type="submit">Not found - reject</button>
+                    </form>
+                </div>
+            }
+        }
+    </section>
+</div>

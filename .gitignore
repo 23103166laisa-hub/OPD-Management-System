@@ -1,0 +1,44 @@
+# ------------------------------------------------------------------
+# This folder also holds personal files (CV, logbooks, practicum
+# report, hospital documents). Ignore everything at the top level,
+# then let in only the code and the diagrams.
+# ------------------------------------------------------------------
+/*
+!/.gitignore
+!/README.md
+!/OPDManagementSystem.sln
+!/OPDManagementSystem/
+!/Activity diagram/
+!/OPD DFD Diagrams/
+!/OPD Swimlane Diagrams/
+!/OPD ERD.png
+!/OPD Class Diagram.png
+
+# ---- Build output and Visual Studio files --------------------------
+[Bb]in/
+[Oo]bj/
+.vs/
+.nuget/
+*.user
+*.suo
+*.rsuser
+[Dd]ebug/
+[Rr]elease/
+TestResults/
+
+# ---- Empty / scratch folders inside the project --------------------
+OPDManagementSystem/tmp/
+OPDManagementSystem/NewFolder/
+OPDManagementSystem/NewFolder1/
+
+# ---- Secrets and local data (never commit these) -------------------
+.env
+*.env
+appsettings.*.local.json
+secrets.json
+*.pfx
+*.mdf
+*.ldf
+
+# ---- Uploaded patient files, if the app ever stores them on disk ---
+OPDManagementSystem/wwwroot/uploads/

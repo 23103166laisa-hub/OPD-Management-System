@@ -1,0 +1,186 @@
+@model OPDManagementSystem.Models.ViewModels.ReceptionistAppointmentFormViewModel
+@{
+    var rescheduling = Model.AppointmentId.HasValue;
+    var currentPatient = Model.ExistingPatients.FirstOrDefault(p => p.PatientId == Model.PatientId);
+    var minDate = DateTime.Today.ToString("yyyy-MM-dd");
+    var maxDate = DateTime.Today.AddDays(30).ToString("yyyy-MM-dd");
+}
+
+<div class="portal-form-card reception-form-card">
+    @if (rescheduling)
+    {
+        <div class="current-appointment-note"><strong>Current appointment</strong><span>@Model.CurrentAppointmentText</span></div>
+    }
+    <form asp-action="@(rescheduling ? "Reschedule" : "BookWalkIn")" asp-route-id="@Model.AppointmentId" method="post"
+          data-doctors-url="@Url.Action("Doctors", "Receptionist")"
+          data-slots-url="@Url.Action("DaySlots", "Receptionist")">
+        <div asp-validation-summary="All" class="text-danger mb-3"></div>
+
+        @if (!rescheduling)
+        {
+            <div class="booking-step"><span>1</span><div><strong>Choose patient</strong><small>Find an existing patient or enter a new walk-in patient's details.</small></div></div>
+            <div class="reception-patient-mode mb-3">
+                <label><input type="radio" name="IsNewPatient" value="false" checked="@(!Model.IsNewPatient)" /> Existing patient</label>
+                <label><input type="radio" name="IsNewPatient" value="true" checked="@Model.IsNewPatient" /> New walk-in patient</label>
+            </div>
+            <div id="existingPatientFields" class="mb-3">
+                <label asp-for="PatientId" class="form-label">Existing patient</label>
+                <select asp-for="PatientId" class="form-select portal-input">
+                    <option value="">Select a patient</option>
+                    @foreach (var patient in Model.ExistingPatients)
+                    {
+                        <option value="@patient.PatientId">@patient.Name · @patient.Phone</option>
+                    }
+                </select>
+            </div>
+            <div id="newPatientFields" class="row g-3 mb-3" hidden>
+                <div class="col-md-6">
+                    <label asp-for="NewPatientName" class="form-label">Patient name</label>
+                    <input asp-for="NewPatientName" class="form-control portal-input" autocomplete="name" />
+                </div>
+                <div class="col-md-6">
+                    <label asp-for="NewPatientPhone" class="form-label">Phone number</label>
+                    <input asp-for="NewPatientPhone" class="form-control portal-input" type="tel" autocomplete="tel" inputmode="numeric" pattern="01[3-9][0-9]{8}" minlength="11" maxlength="11" placeholder="01XXXXXXXXX" />
+                    <span asp-validation-for="NewPatientPhone" class="text-danger"></span>
+                </div>
+                <p class="form-text mb-0">A new patient profile will be saved with this appointment. The patient can create an online account later.</p>
+            </div>
+        }
+        else
+        {
+            <div class="booking-step"><span>1</span><div><strong>Patient</strong><small>Rescheduling keeps the appointment attached to this patient.</small></div></div>
+            <input type="hidden" asp-for="PatientId" />
+            <div class="mb-3"><label class="form-label">Patient</label><input class="form-control portal-input" value="@currentPatient?.Name · @currentPatient?.Phone" readonly /></div>
+        }
+
+        <div class="booking-step"><span>2</span><div><strong>Department and doctor</strong><small>Doctor availability is checked for the selected day.</small></div></div>
+        <div class="row g-3 mb-3">
+            <div class="col-md-6">
+                <label asp-for="DepartmentId" class="form-label">Department</label>
+                <select asp-for="DepartmentId" class="form-select portal-input" id="DepartmentId" required>
+                    <option value="">Select a department</option>
+                    @foreach (var department in Model.Departments) { <option value="@department.DepartmentId">@department.Name</option> }
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label asp-for="DoctorId" class="form-label">Doctor</label>
+                <select asp-for="DoctorId" class="form-select portal-input" id="DoctorId" disabled="@(Model.Doctors.Count == 0)" required>
+                    <option value="">Select a doctor</option>
+                    @foreach (var doctor in Model.Doctors) { <option value="@doctor.DoctorId">@doctor.Name · @doctor.Specialty</option> }
+                </select>
+            </div>
+        </div>
+
+        <div class="booking-step"><span>3</span><div><strong>Appointment date and time</strong><small>Only available times can be selected.</small></div></div>
+        <div class="mb-3">
+            <label asp-for="AppointmentDate" class="form-label">Date</label>
+            <input asp-for="AppointmentDate" class="form-control portal-input" type="date" id="AppointmentDate"
+                   min="@minDate" max="@maxDate" value="@Model.AppointmentDate?.ToString("yyyy-MM-dd")" required />
+        </div>
+        <div class="slot-legend"><span><i class="slot-dot free"></i>Available</span><span><i class="slot-dot booked"></i>Booked</span><span><i class="slot-dot chosen"></i>Selected</span></div>
+        <div class="slot-grid" id="SlotGrid" aria-live="polite">
+            @foreach (var slot in Model.DaySlots)
+            {
+                <button type="button" class="slot-choice @(slot.IsBooked ? "slot-booked" : "slot-free")" data-slot-id="@slot.AppointmentSlotId" disabled="@slot.IsBooked">@slot.StartsAt.ToString("hh:mm tt")</button>
+            }
+            @if (Model.DaySlots.Count == 0) { <p class="slot-empty">Choose a department, doctor and date to view times.</p> }
+        </div>
+        <input type="hidden" asp-for="AppointmentSlotId" id="AppointmentSlotId" />
+        <div class="form-text mb-4">Appointment duration is 20 minutes. Please ask the patient to arrive 15 minutes early.</div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" class="btn portal-primary">@(rescheduling ? "Save new appointment time" : "Confirm appointment")</button>
+            <a class="btn btn-outline-secondary" asp-action="@(rescheduling ? "AppointmentDetails" : "Index")" asp-route-id="@Model.AppointmentId">Back</a>
+        </div>
+    </form>
+</div>
+
+<script>
+    (() => {
+        const form = document.querySelector('.reception-form-card form');
+        const department = document.getElementById('DepartmentId');
+        const doctor = document.getElementById('DoctorId');
+        const date = document.getElementById('AppointmentDate');
+        const slotId = document.getElementById('AppointmentSlotId');
+        const grid = document.getElementById('SlotGrid');
+        const existingFields = document.getElementById('existingPatientFields');
+        const newFields = document.getElementById('newPatientFields');
+        const patientSelect = document.getElementById('PatientId');
+        const newName = document.getElementById('NewPatientName');
+        const newPhone = document.getElementById('NewPatientPhone');
+
+        function togglePatientMode() {
+            const isNew = document.querySelector('input[name="IsNewPatient"]:checked')?.value === 'true';
+            if (!existingFields || !newFields) return;
+            existingFields.hidden = isNew;
+            newFields.hidden = !isNew;
+            if (patientSelect) patientSelect.disabled = isNew;
+            if (newName) newName.required = isNew;
+            if (newPhone) newPhone.required = isNew;
+        }
+        document.querySelectorAll('input[name="IsNewPatient"]').forEach(item => item.addEventListener('change', togglePatientMode));
+        togglePatientMode();
+
+        function emptySlots(message) {
+            grid.replaceChildren();
+            const note = document.createElement('p');
+            note.className = 'slot-empty';
+            note.textContent = message;
+            grid.append(note);
+        }
+        async function getJson(url) {
+            const response = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            if (!response.ok) throw new Error('Could not load doctors or times. Refresh and try again.');
+            return await response.json();
+        }
+        async function loadDoctors(selected = '') {
+            doctor.replaceChildren(new Option('Select a doctor', ''));
+            doctor.disabled = !department.value;
+            slotId.value = '';
+            if (!department.value) return;
+            const doctors = await getJson(`${form.dataset.doctorsUrl}?departmentId=${department.value}`);
+            for (const item of doctors) doctor.add(new Option(item.text, item.id, false, String(item.id) === String(selected)));
+            doctor.disabled = doctors.length === 0;
+        }
+        async function loadSlots() {
+            slotId.value = '';
+            if (!department.value || !doctor.value || !date.value) {
+                emptySlots('Choose a department, doctor and date to view times.');
+                return;
+            }
+            const url = `${form.dataset.slotsUrl}?departmentId=${department.value}&doctorId=${doctor.value}&date=${date.value}`;
+            const slots = await getJson(url);
+            grid.replaceChildren();
+            if (!slots.length) {
+                emptySlots('No times are listed for this doctor and date. Choose another date.');
+                return;
+            }
+            @* FEATURE 01: Booked times are shown in red and cannot be clicked. *@
+            for (const slot of slots) {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = `slot-choice ${slot.isBooked ? 'slot-booked' : 'slot-free'}`;
+                button.textContent = slot.text;
+                button.disabled = slot.isBooked;
+                button.dataset.slotId = slot.id;
+                grid.append(button);
+            }
+        }
+        department.addEventListener('change', async () => {
+            try { await loadDoctors(); await loadSlots(); } catch (error) { emptySlots(error.message); }
+        });
+        doctor.addEventListener('change', () => loadSlots().catch(error => emptySlots(error.message)));
+        date.addEventListener('change', () => loadSlots().catch(error => emptySlots(error.message)));
+        grid.addEventListener('click', event => {
+            const button = event.target.closest('.slot-choice:not(:disabled)');
+            if (!button) return;
+            grid.querySelectorAll('.slot-choice').forEach(slot => slot.classList.remove('slot-selected'));
+            button.classList.add('slot-selected');
+            slotId.value = button.dataset.slotId;
+        });
+        (async () => {
+            try {
+                if (department.value) { const currentDoctor = doctor.value; await loadDoctors(currentDoctor); await loadSlots(); }
+            } catch (error) { emptySlots(error.message); }
+        })();
+    })();
+</script>

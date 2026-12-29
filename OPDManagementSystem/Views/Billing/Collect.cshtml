@@ -1,0 +1,44 @@
+@model OPDManagementSystem.Models.ViewModels.CollectPaymentViewModel
+@{
+    ViewData["Title"] = "Receive payment";
+}
+
+<div class="portal-page-heading">
+    <span class="portal-eyebrow">BILLING</span>
+    <h1>Receive payment</h1>
+</div>
+
+<section class="portal-form-card">
+    <dl class="row">
+        <dt class="col-sm-3">Patient</dt><dd class="col-sm-9">@Model.Appointment.Patient?.Name</dd>
+        <dt class="col-sm-3">Phone number</dt><dd class="col-sm-9">@Model.Appointment.Patient?.Phone</dd>
+        <dt class="col-sm-3">Doctor</dt><dd class="col-sm-9">@Model.Appointment.Slot!.Doctor?.Name · @Model.Appointment.Slot.Doctor?.Department?.Name</dd>
+        <dt class="col-sm-3">Visit</dt><dd class="col-sm-9">@Model.Appointment.Slot.StartsAt.ToString("dd MMM yyyy, hh:mm tt") · Appointment #@Model.Appointment.AppointmentId</dd>
+        @* FEATURE 32: Fee minus the 20% advance already paid online. *@
+        <dt class="col-sm-3">Consultation fee</dt><dd class="col-sm-9">@Model.Fee.ToString("N0") Tk</dd>
+        <dt class="col-sm-3">Advance paid</dt>
+        <dd class="col-sm-9">
+            @if (Model.AdvancePaid > 0)
+            {
+                @($"{Model.AdvancePaid:N0} Tk by {Model.Appointment.Advance!.Method} (TrxID {Model.Appointment.Advance.TransactionId})")
+            }
+            else
+            {
+                <span class="text-muted">None (walk-in or desk booking)</span>
+            }
+        </dd>
+        <dt class="col-sm-3">To pay now</dt><dd class="col-sm-9"><strong>@Model.Remaining.ToString("N0") Tk</strong></dd>
+    </dl>
+
+    <form asp-action="Collect" asp-route-id="@Model.Appointment.AppointmentId" method="post">
+        <div class="mb-3">
+            <label asp-for="Amount" class="form-label"></label>
+            <input asp-for="Amount" type="number" min="1" max="1000000" step="0.01" class="form-control portal-input" autofocus />
+            <span asp-validation-for="Amount" class="text-danger"></span>
+        </div>
+        <button type="submit" class="btn portal-primary">Payment received</button>
+        <a class="btn btn-outline-secondary" asp-action="Index">Back to billing desk</a>
+    </form>
+</section>
+
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }
